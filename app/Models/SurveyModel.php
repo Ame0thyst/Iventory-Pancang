@@ -12,7 +12,7 @@ class SurveyModel extends Model
     protected $returnType       = 'array';
     protected $useSoftDeletes   = false;
     protected $protectFields    = true;
-    protected $allowedFields    = ['project_name', 'survey_date', 'status', 'qc_notes', 'surveyor_name', 'project_id'];
+    protected $allowedFields    = ['project_name', 'survey_date', 'submit_at', 'status', 'qc_notes', 'qc_reason_codes', 'surveyor_name', 'project_id', 'type'];
 
     protected bool $allowEmptyInserts = false;
     protected bool $updateOnlyChanged = true;

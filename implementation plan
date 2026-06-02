@@ -1,0 +1,175 @@
+IMPLEMENTATION PLAN — SURVAPP (QC / SUPERVISOR / SURVEYOR)
+
+1) Ringkasan Kondisi Saat Ini
+- Framework: CodeIgniter 4 (PHP 8.2)
+- Role: surveyor, qc, supervisor (berbasis session)
+- Fitur inti:
+  - Surveyor: input survei + upload berkas (tipe: lapangan, pancang, leica)
+  - QC: review Approve/Reject + qc_notes, download ZIP per survei
+  - Supervisor: dashboard metrik kinerja, progress proyek, SLA rata-rata, tambah user QC/Surveyor
+  - Audit trail: activity_logs untuk login/logout/create/update/delete/approved/rejected/override
+
+2) Target Utama (Outcome)
+- Mempercepat proses verifikasi QC (mengurangi waktu Pending)
+- Mengurangi angka Rejected (kualitas input surveyor meningkat)
+- Meningkatkan visibilitas supervisor (SLA, beban kerja QC, performa surveyor)
+- Memperkuat keamanan & konsistensi data (CSRF, caching, upload, referensi user)
+
+3) Rencana Fitur Per Role
+
+3.1) SURVEYOR
+
+3.1.1 Draft → Submit ke QC
+- Tujuan: surveyor bisa menyimpan draf dan melengkapi data sebelum masuk antrean QC.
+- Perubahan yang diperlukan:
+  - Tambah status/flag: Draft vs Pending (atau kolom baru submit_at).
+  - UI tombol: Simpan Draft, Submit.
+  - QC hanya melihat yang sudah Submit (Pending).
+
+3.1.2 Checklist Wajib per Tipe (Validasi Minimal)
+- Lapangan:
+  - Minimal 1 gambar per pemilik, atau minimal N gambar total.
+  - (Opsional) kategori foto wajib (mis. patok, akses jalan, bukti kepemilikan, dsb).
+- Pancang/Leica:
+  - Kategori dokumen wajib per tipe.
+- Implementasi:
+  - Validasi server-side + pesan error yang jelas.
+  - (Opsional) validasi client-side agar UX lebih cepat.
+
+3.1.3 Perbaikan Setelah Rejected (Resubmit Flow)
+- Tujuan: “Rejected” menjadi daftar tugas perbaikan yang jelas.
+- Perubahan yang diperlukan:
+  - Saat surveyor mengedit survei yang Rejected, tampilkan banner “Perlu Perbaikan”.
+  - Tombol “Resubmit” yang men-set status kembali ke Pending (atau otomatis saat update).
+  - Pertahankan catatan QC dan tampilkan sebagai checklist perbaikan.
+
+3.1.4 Standarisasi Penamaan Berkas dan Label
+- Tujuan: memudahkan QC mencari bukti yang tepat.
+- Perubahan yang diperlukan:
+  - Auto-label: [TYPE]-[PROJECT]-[DATE]-[OWNER/CAT]-[SEQ]
+  - Sanitasi nama agar aman untuk ZIP export.
+
+3.1.5 Geo & Bukti Lapangan (Opsional)
+- Tujuan: meningkatkan validitas bukti lapangan.
+- Opsional implementasi:
+  - Simpan koordinat GPS + timestamp per upload (jika tersedia).
+  - Tambah input manual titik koordinat bila metadata tidak ada.
+  - QC melihat ringkasan lokasi/koordinat.
+
+3.2) QC
+
+3.2.1 Antrean QC yang “Actionable”
+- Tujuan: QC fokus pada pekerjaan yang perlu tindakan.
+- Fitur:
+  - Filter cepat: status, tipe, project, surveyor, tanggal input/tanggal survey.
+  - Sorting: oldest pending first, newest pending first.
+  - Badge “aging”: Pending > X jam/hari.
+
+3.2.2 Bulk Action
+- Tujuan: mempercepat verifikasi untuk item yang seragam.
+- Fitur:
+  - Multi-select + bulk approve/bulk reject.
+  - Template catatan (alasan penolakan/approve).
+
+3.2.3 Checklist QC + Reason Codes (Alasan Terstruktur)
+- Tujuan: analitik penyebab reject dan perbaikan kualitas.
+- Perubahan yang diperlukan:
+  - Selain qc_notes, simpan “reason codes” (mis. blur, dokumen kurang, lokasi salah).
+  - Dashboard: alasan terbanyak, reject rate per surveyor/proyek/tipe.
+
+3.2.4 Assignment QC (Pembagian Beban Kerja)
+- Tujuan: jelas siapa review, supervisor bisa audit beban.
+- Perubahan yang diperlukan:
+  - Kolom assigned_qc / reviewed_by (FK ke users) + reviewed_at.
+  - UI assign otomatis (round-robin) atau manual (supervisor).
+
+3.2.5 Perbandingan Revisi (Diff Revisi)
+- Tujuan: QC cepat melihat apa yang berubah setelah perbaikan.
+- Fitur:
+  - Riwayat revisi per survei (list perubahan: file ditambah/dihapus, catatan berubah).
+  - Tampilan sebelum/sesudah untuk item rejected yang di-resubmit.
+
+3.3) SUPERVISOR
+
+3.3.1 Manajemen User Lanjutan
+- Tujuan: operasional lebih aman dan rapi.
+- Fitur:
+  - Reset password.
+  - Nonaktifkan akun (soft disable) tanpa menghapus data historis.
+  - Ubah role (dengan kontrol).
+  - Kebijakan lock akun setelah beberapa kali login gagal.
+
+3.3.2 Kebijakan Operasional (Rules Configurable)
+- Tujuan: standar bisa berubah tanpa edit kode berat.
+- Contoh aturan:
+  - SLA target per tipe survei.
+  - Minimal dokumen/gambar per tipe.
+  - Daftar kategori wajib pancang/leica.
+  - Format penamaan label.
+
+3.3.3 KPI & Monitoring yang Lebih “Business”
+- Tujuan: supervisor bisa mengambil keputusan berbasis data.
+- KPI:
+  - Acceptance rate per surveyor, rejection rate, rework cycle count.
+  - Lead time review QC (median/p95), backlog pending harian.
+  - Beban kerja QC (jumlah reviewed per hari/minggu) + aging.
+
+3.3.4 Governance Override
+- Tujuan: override tetap terkontrol.
+- Perubahan:
+  - Wajib alasan override terstruktur + catatan.
+  - Audit log yang lebih detail.
+  - (Opsional) dual approval untuk kasus tertentu.
+
+4) Peningkatan Teknis Lintas Role (Wajib Dipertimbangkan)
+
+4.1 Keamanan
+- Aktifkan proteksi CSRF secara konsisten untuk semua form.
+- Evaluasi penggunaan page cache untuk halaman dinamis berbasis login:
+  - Jika page cache tetap dipakai, pastikan tidak ada halaman user-specific yang tersaji dari cache.
+  - Rekomendasi umum: nonaktifkan page cache untuk dashboard dan halaman autentikasi.
+- Upload security:
+  - Validasi MIME & ekstensi yang diizinkan.
+  - Batas ukuran upload.
+  - Pastikan folder upload tidak mengeksekusi skrip.
+  - Pertimbangkan menyimpan file di writable dan melayani unduhan via controller (cek permission).
+
+4.2 Konsistensi Data
+- Hindari menyimpan surveyor_name sebagai teks bebas untuk relasi:
+  - Tambah surveyor_user_id (FK users.id) pada surveys
+  - Tetap simpan snapshot nama bila perlu untuk audit.
+- Hilangkan hard-coded daftar surveyor dan tarik dari tabel users role=surveyor.
+
+4.3 Performa & Skalabilitas
+- Tambah pagination untuk daftar survei dan audit trail.
+- Tambah index DB untuk query yang sering:
+  - surveys: (project_id), (status), (type), (survey_date), (created_at), (surveyor_user_id / surveyor_name)
+  - survey_images: (survey_id), (owner_id)
+- Optimasi query agregasi supervisor/QC bila data besar.
+
+4.4 UX/Operasional
+- Standarisasi status dan terminologi: Pending/Approved/Rejected + (Draft/Needs Fix) bila ditambah.
+- Tambah empty state dan error message yang actionable.
+- Tambah export CSV laporan (khusus supervisor/QC) bila dibutuhkan.
+
+5) Prioritas Implementasi (Disarankan)
+
+5.1 Quick Wins (nilai tinggi, perubahan moderat)
+- Aktifkan CSRF dan rapikan caching untuk mencegah risiko data bocor/halaman tidak fresh.
+- Tambah filter & sorting antrean QC + highlight “aging”.
+- Reason codes untuk Rejected + template catatan QC.
+- Pagination daftar survei dan audit trail.
+
+5.2 Menengah
+- Assignment QC + reviewed_by/reviewed_at.
+- Draft → Submit.
+- Standarisasi label & validasi checklist per tipe.
+
+5.3 Besar (butuh desain data/riwayat)
+- Revisi diff / versi survei.
+- Migrasi relasi surveyor_user_id (FK) + migrasi data historis.
+- Serving file via controller + permission check (mengurangi exposure direct public uploads).
+
+6) Catatan Implementasi
+- Semua perubahan role/permission idealnya ditempatkan pada filter/guard yang konsisten (bukan hanya cek di controller).
+- Setiap perubahan status penting perlu tercatat di activity_logs (append-only) untuk audit trail.

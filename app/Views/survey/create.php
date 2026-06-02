@@ -2,505 +2,314 @@
 
 <?= $this->section('content') ?>
 
-<!-- Custom Styles for Bombastic UI -->
 <style>
-    .glass-form-card {
-        background: rgba(255, 255, 255, 0.8);
-        backdrop-filter: blur(20px);
-        -webkit-backdrop-filter: blur(20px);
-        border: 1px solid rgba(255, 255, 255, 0.4);
-        border-radius: 24px;
-        box-shadow: 0 20px 50px -10px rgba(0, 0, 0, 0.08), 
-                    0 10px 20px -5px rgba(99, 102, 241, 0.04);
-        padding: 2.5rem;
-        transition: var(--transition);
-        position: relative;
-        overflow: hidden;
+    .gateway-container {
+        max-width: 1100px;
+        margin: 0 auto;
+        padding: 1.5rem 0;
     }
 
-    .glass-form-card::before {
-        content: '';
-        position: absolute;
-        top: 0;
-        left: 0;
-        width: 100%;
-        height: 6px;
-        background: linear-gradient(90deg, #2563eb, #a855f7, #0ea5e9);
+    .gateway-header {
+        text-align: center;
+        margin-bottom: 3.5rem;
+        animation: fadeInDown 0.6s cubic-bezier(0.16, 1, 0.3, 1);
     }
 
-    .step-badge {
-        background: linear-gradient(135deg, rgba(168, 85, 247, 0.1) 0%, rgba(37, 99, 235, 0.1) 100%);
-        border: 1px solid rgba(168, 85, 247, 0.25);
-        color: #8b5cf6;
-        padding: 0.35rem 0.85rem;
+    .gateway-badge {
+        background: linear-gradient(135deg, rgba(37, 99, 235, 0.1) 0%, rgba(14, 165, 233, 0.1) 100%);
+        border: 1px solid rgba(37, 99, 235, 0.25);
+        color: var(--accent-primary);
+        padding: 0.4rem 1rem;
         border-radius: 30px;
-        font-size: 0.75rem;
+        font-size: 0.8rem;
         font-weight: 700;
         text-transform: uppercase;
         letter-spacing: 0.05em;
         display: inline-flex;
         align-items: center;
         gap: 0.35rem;
+        margin-bottom: 1rem;
     }
 
-    .enterprise-input {
+    .gateway-title {
+        font-size: 2.5rem;
+        font-weight: 800;
+        background: linear-gradient(135deg, #0f172a 30%, #2563eb 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        letter-spacing: -0.03em;
+        margin-bottom: 0.5rem;
+    }
+
+    .gateway-subtitle {
+        color: var(--text-secondary);
+        font-size: 1.05rem;
+        max-width: 600px;
+        margin: 0 auto;
+    }
+
+    .gateway-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 2rem;
+        animation: fadeInUp 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .gateway-card {
+        background: rgba(255, 255, 255, 0.8);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border: 1px solid rgba(226, 232, 240, 0.8);
+        border-radius: 24px;
+        padding: 2.5rem 2rem;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        min-height: 420px;
+        transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        position: relative;
+        overflow: hidden;
+        box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.04),
+                    0 1px 3px rgba(0, 0, 0, 0.02);
+    }
+
+    .gateway-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
         width: 100%;
-        padding: 0.85rem 1.15rem;
-        background: rgba(255, 255, 255, 0.9);
-        border: 1.5px solid #cbd5e1;
-        border-radius: 12px;
-        color: var(--text-primary);
-        font-family: var(--font-sans);
-        font-size: 0.95rem;
-        transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-        outline: none;
+        height: 5px;
+        transition: all 0.4s ease;
     }
 
-    .enterprise-input:focus {
-        border-color: #a855f7;
-        box-shadow: 0 0 0 4px rgba(168, 85, 247, 0.18);
+    /* Card Themes */
+    .card-lapangan::before { background: linear-gradient(90deg, #3b82f6, #60a5fa); }
+    .card-pancang::before { background: linear-gradient(90deg, #8b5cf6, #a855f7); }
+    .card-leica::before { background: linear-gradient(90deg, #0ea5e9, #14b8a6); }
+
+    .gateway-card:hover {
+        transform: translateY(-8px);
+        box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.08),
+                    0 15px 25px -10px rgba(99, 102, 241, 0.05);
         background: #ffffff;
     }
 
-    .futuristic-owner-card {
-        background: linear-gradient(135deg, rgba(255, 255, 255, 0.9) 0%, rgba(248, 250, 252, 0.9) 100%);
-        border: 1px solid var(--border-color);
-        padding: 1.75rem;
-        border-radius: 20px;
-        margin-bottom: 1.75rem;
-        position: relative;
-        transition: var(--transition);
-        box-shadow: 0 10px 20px -5px rgba(0, 0, 0, 0.02);
-    }
+    .card-lapangan:hover { border-color: rgba(59, 130, 246, 0.3); }
+    .card-pancang:hover { border-color: rgba(139, 92, 246, 0.3); }
+    .card-leica:hover { border-color: rgba(14, 165, 233, 0.3); }
 
-    .futuristic-owner-card:hover {
-        border-color: rgba(168, 85, 247, 0.25);
-        box-shadow: 0 12px 25px -5px rgba(168, 85, 247, 0.06);
-        transform: translateY(-2px);
-    }
-
-    .upload-zone {
-        position: relative;
-        border: 2px dashed rgba(168, 85, 247, 0.3);
-        padding: 1.5rem;
-        border-radius: 14px;
-        text-align: center;
-        background: rgba(168, 85, 247, 0.01);
-        transition: var(--transition);
-        cursor: pointer;
+    .card-icon-wrapper {
+        width: 64px;
+        height: 64px;
+        border-radius: 16px;
         display: flex;
-        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 1.75rem;
+        transition: var(--transition);
+    }
+
+    .card-lapangan .card-icon-wrapper {
+        background: rgba(59, 130, 246, 0.08);
+        color: #3b82f6;
+    }
+    .card-pancang .card-icon-wrapper {
+        background: rgba(139, 92, 246, 0.08);
+        color: #8b5cf6;
+    }
+    .card-leica .card-icon-wrapper {
+        background: rgba(14, 165, 233, 0.08);
+        color: #0ea5e9;
+    }
+
+    .gateway-card:hover .card-icon-wrapper {
+        transform: scale(1.1) rotate(2deg);
+    }
+
+    .card-lapangan:hover .card-icon-wrapper { background: #3b82f6; color: white; }
+    .card-pancang:hover .card-icon-wrapper { background: #8b5cf6; color: white; }
+    .card-leica:hover .card-icon-wrapper { background: #0ea5e9; color: white; }
+
+    .card-title-text {
+        font-size: 1.4rem;
+        font-weight: 700;
+        color: var(--text-primary);
+        margin-bottom: 0.75rem;
+        letter-spacing: -0.01em;
+    }
+
+    .card-desc {
+        color: var(--text-secondary);
+        font-size: 0.925rem;
+        line-height: 1.6;
+        margin-bottom: 2rem;
+    }
+
+    .gateway-btn {
+        width: 100%;
+        padding: 0.85rem 1.5rem;
+        border-radius: 12px;
+        font-weight: 700;
+        font-size: 0.95rem;
+        text-align: center;
+        display: inline-flex;
         align-items: center;
         justify-content: center;
         gap: 0.5rem;
+        transition: all 0.3s ease;
+        text-decoration: none;
+        border: none;
+        cursor: pointer;
     }
 
-    .upload-zone:hover {
-        background: rgba(168, 85, 247, 0.03);
-        border-color: #a855f7;
-        box-shadow: 0 0 15px rgba(168, 85, 247, 0.08);
+    .btn-lapangan {
+        background: rgba(59, 130, 246, 0.06);
+        color: #3b82f6;
+        border: 1px solid rgba(59, 130, 246, 0.15);
+    }
+    .btn-lapangan:hover {
+        background: #3b82f6;
+        color: white;
+        box-shadow: 0 4px 15px rgba(59, 130, 246, 0.3);
     }
 
-    .upload-zone:hover svg {
-        transform: translateY(-3px) scale(1.05);
-        color: #a855f7;
+    .btn-pancang {
+        background: rgba(139, 92, 246, 0.06);
+        color: #8b5cf6;
+        border: 1px solid rgba(139, 92, 246, 0.15);
+    }
+    .btn-pancang:hover {
+        background: #8b5cf6;
+        color: white;
+        box-shadow: 0 4px 15px rgba(139, 92, 246, 0.3);
     }
 
-    .upload-zone svg {
-        transition: var(--transition);
-        color: var(--text-secondary);
+    .btn-leica {
+        background: rgba(14, 165, 233, 0.06);
+        color: #0ea5e9;
+        border: 1px solid rgba(14, 165, 233, 0.15);
+    }
+    .btn-leica:hover {
+        background: #0ea5e9;
+        color: white;
+        box-shadow: 0 4px 15px rgba(14, 165, 233, 0.3);
     }
 
-    .file-preview-row {
-        display: flex;
-        align-items: center;
-        gap: 1rem;
-        background: rgba(255, 255, 255, 0.8);
-        border: 1px solid var(--border-color);
-        padding: 0.75rem 1rem;
-        border-radius: 12px;
-        margin-bottom: 0.65rem;
-        animation: cardSlideIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
-        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.02);
-    }
-
-    @keyframes cardSlideIn {
-        from { opacity: 0; transform: translateY(15px); }
+    @keyframes fadeInDown {
+        from { opacity: 0; transform: translateY(-20px); }
         to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes fadeInUp {
+        from { opacity: 0; transform: translateY(20px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    @media (max-width: 992px) {
+        .gateway-grid {
+            grid-template-columns: 1fr;
+            gap: 1.5rem;
+        }
+        .gateway-card {
+            min-height: auto;
+        }
     }
 </style>
 
-<!-- Header Premium -->
-<div class="page-header" style="margin-bottom: 2.5rem;">
-    <div>
-        <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem;">
-            <span class="step-badge">
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                    <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
-                </svg>
-                Portal Input Surveyor
-            </span>
-        </div>
-        <h1 class="page-title" style="background: var(--accent-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent; font-weight: 800; font-size: 2.25rem;">
-            Input Hasil Survei Lapangan
-        </h1>
-        <p class="page-subtitle">Laporkan berkas data lapangan terverifikasi ke sistem Quality Control (QC)</p>
-    </div>
-    
-    <a href="<?= base_url('/') ?>" class="btn btn-secondary">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-            <line x1="19" y1="12" x2="5" y2="12"></line>
-            <polyline points="12 19 5 12 12 5"></polyline>
-        </svg>
-        Kembali ke Dashboard
-    </a>
-</div>
-
-<!-- Progress Visualizer (Steps Tracker) -->
-<div style="max-width: 900px; margin: 0 auto 2.5rem auto; display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem;">
-    <!-- Step 1 Info -->
-    <div style="display: flex; align-items: center; gap: 1rem; background: rgba(37, 99, 235, 0.05); border: 1.5px solid rgba(37, 99, 235, 0.15); padding: 1.25rem 1.5rem; border-radius: 16px;">
-        <div style="width: 36px; height: 36px; border-radius: 50%; background: var(--accent-gradient); display: flex; align-items: center; justify-content: center; font-weight: 700; color: white;">1</div>
-        <div>
-            <h4 style="font-size: 0.95rem; font-weight: 700; color: var(--text-primary);">Identifikasi Survei</h4>
-            <p style="font-size: 0.75rem; color: var(--text-secondary);">Pemilihan Project ID QC & Tanggal</p>
-        </div>
-    </div>
-    <!-- Step 2 Info -->
-    <div style="display: flex; align-items: center; gap: 1rem; background: rgba(168, 85, 247, 0.05); border: 1.5px dashed rgba(168, 85, 247, 0.2); padding: 1.25rem 1.5rem; border-radius: 16px;">
-        <div style="width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(135deg, #a855f7 0%, #c084fc 100%); display: flex; align-items: center; justify-content: center; font-weight: 700; color: white;">2</div>
-        <div>
-            <h4 style="font-size: 0.95rem; font-weight: 700; color: var(--text-primary);">Dokumentasi Gambar</h4>
-            <p style="font-size: 0.75rem; color: var(--text-secondary);">Kelompok Berkas & Penamaan Manual</p>
-        </div>
-    </div>
-</div>
-
-<!-- Form Card Utama -->
-<div class="glass-form-card" style="max-width: 900px; margin: 0 auto;">
-    <form action="<?= base_url('survey/store') ?>" method="post" enctype="multipart/form-data" id="survey-form">
-        <?= csrf_field() ?>
-
-        <!-- ================= SECTION 1: SURVEY DETAILS ================= -->
-        <h3 style="font-size: 1.15rem; font-weight: 700; margin-bottom: 1.25rem; border-left: 4px solid var(--accent-primary); padding-left: 0.75rem; color: var(--text-primary); display: flex; align-items: center; gap: 0.5rem;">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="color: var(--accent-primary);">
-                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-                <line x1="16" y1="2" x2="16" y2="6"></line>
-                <line x1="8" y1="2" x2="8" y2="6"></line>
-                <line x1="3" y1="10" x2="21" y2="10"></line>
+<div class="gateway-container">
+    <!-- Header -->
+    <div class="gateway-header">
+        <span class="gateway-badge">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                <polyline points="14 2 14 8 20 8"></polyline>
+                <line x1="16" y1="13" x2="8" y2="13"></line>
+                <line x1="16" y1="17" x2="8" y2="17"></line>
+                <polyline points="10 9 9 9 8 9"></polyline>
             </svg>
-            1. Informasi Identifikasi & Waktu
-        </h3>
+            Modul Surveyor Aktif
+        </span>
+        <h1 class="gateway-title">Pilih Menu Input Survei</h1>
+        <p class="gateway-subtitle">Silakan tentukan tipe berkas atau laporan lapangan yang ingin Anda masukkan ke dalam database proyek</p>
+    </div>
 
-        <div class="grid-3" style="grid-template-columns: 2fr 1fr; margin-bottom: 2.5rem; gap: 1.5rem;">
-            <!-- Project ID Dropdown -->
-            <div class="form-group">
-                <label for="project_id" class="form-label" style="font-weight: 600; margin-bottom: 0.5rem;">Project ID / Proyek Aktif *</label>
-                <select name="project_id" id="project_id" class="enterprise-input" required>
-                    <option value="">-- Pilih Project ID Aktif --</option>
-                    <?php foreach ($projects as $proj) : ?>
-                        <option value="<?= $proj['id'] ?>" <?= old('project_id') == $proj['id'] ? 'selected' : '' ?>>
-                            <?= esc($proj['project_id']) ?> - <?= esc($proj['project_name']) ?>
-                        </option>
-                    <?php endforeach; ?>
-                </select>
-                <?php if (isset($errors['project_id'])) : ?>
-                    <span style="color: var(--danger); font-size: 0.85rem; margin-top: 0.25rem; display: block;"><?= $errors['project_id'] ?></span>
-                <?php endif; ?>
-            </div>
-
-            <!-- Survey Date Input -->
-            <div class="form-group">
-                <label for="survey_date" class="form-label" style="font-weight: 600; margin-bottom: 0.5rem;">Tanggal Pengambilan Data *</label>
-                <input type="date" name="survey_date" id="survey_date" class="enterprise-input" value="<?= old('survey_date') ?? date('Y-m-d') ?>" required>
-                <?php if (isset($errors['survey_date'])) : ?>
-                    <span style="color: var(--danger); font-size: 0.85rem; margin-top: 0.25rem; display: block;"><?= $errors['survey_date'] ?></span>
-                <?php endif; ?>
-            </div>
-        </div>
-
-        <!-- ================= SECTION 2: IMAGES DOCUMENTATION ================= -->
-        <div style="border-top: 1.5px solid var(--border-color); padding-top: 2rem; margin-bottom: 2rem;">
-            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1.75rem; flex-wrap: wrap; gap: 1rem;">
-                <div>
-                    <h3 style="font-size: 1.15rem; font-weight: 700; color: var(--text-primary); border-left: 4px solid #a855f7; padding-left: 0.75rem; display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.35rem;">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="color: #a855f7;">
-                            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
-                            <circle cx="12" cy="13" r="4"></circle>
-                        </svg>
-                        2. Kelompok Berkas & Foto Lapangan
-                    </h3>
-                    <p style="font-size: 0.825rem; color: var(--text-secondary); margin-left: 1.2rem;">Unggah gambar lapangan terorganisir per kelompok pemilik lahan/gambar</p>
-                </div>
-                
-                <button type="button" id="btn-add-group" class="btn btn-secondary" style="border-color: #a855f7; color: #a855f7; padding: 0.6rem 1.25rem; border-radius: 10px; font-weight: 700; display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.85rem;" onmouseover="this.style.background='rgba(168,85,247,0.04)'" onmouseout="this.style.background='none'">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                        <line x1="12" y1="5" x2="12" y2="19"></line>
-                        <line x1="5" y1="12" x2="19" y2="12"></line>
+    <!-- Cards Grid -->
+    <div class="gateway-grid">
+        <!-- Card 1: Survey Lapangan -->
+        <div class="gateway-card card-lapangan">
+            <div>
+                <div class="card-icon-wrapper">
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+                        <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
+                        <polyline points="2 17 12 22 22 17"></polyline>
+                        <polyline points="2 12 12 17 22 12"></polyline>
                     </svg>
-                    Tambah Kelompok Pemilik
-                </button>
-            </div>
-
-            <!-- Container Kelompok Pemilik -->
-            <div id="owner-groups-container">
-                <!-- Kelompok Pertama Default -->
-                <div class="futuristic-owner-card" data-index="0">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; border-bottom: 1px dashed var(--border-color); padding-bottom: 0.85rem;">
-                        <span style="font-weight: 700; color: #a855f7; font-size: 1rem; display: flex; align-items: center; gap: 0.35rem;" class="group-title-number">
-                            <span style="background: rgba(168, 85, 247, 0.1); width: 22px; height: 22px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 0.75rem;">1</span>
-                            Kelompok Pemilik Lahan #1
-                        </span>
-                        <button type="button" class="btn-remove-group btn btn-danger btn-sm" style="display: none; padding: 0.35rem 0.65rem; border-radius: 6px; font-size: 0.75rem; font-weight: 600;">
-                            Hapus Kelompok
-                        </button>
-                    </div>
-
-                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.75rem; align-items: start;">
-                        <!-- Pemilik -->
-                        <div class="form-group" style="margin-bottom: 0;">
-                            <label class="form-label" style="font-weight: 600; font-size: 0.9rem; margin-bottom: 0.4rem; display: block;">Pemilik Gambar *</label>
-                            <select name="owners_dropdown[0]" class="enterprise-input owner-select" required>
-                                <option value="">-- Pilih Pemilik Terdaftar --</option>
-                                <option value="new" style="font-weight: bold; color: var(--accent-primary);">+ Tambah Pemilik Baru</option>
-                                <?php foreach ($owners as $owner) : ?>
-                                    <option value="<?= $owner['id'] ?>"><?= esc($owner['name']) ?></option>
-                                <?php endforeach; ?>
-                            </select>
-                            
-                            <!-- Input Pemilik Baru (Hidden) -->
-                            <div class="new-owner-input-container" style="display: none; margin-top: 0.75rem; animation: cardSlideIn 0.25s ease;">
-                                <input type="text" name="owners_new[0]" class="enterprise-input" style="border-color: #0ea5e9;" placeholder="Masukkan Nama Pemilik Baru *">
-                            </div>
-                        </div>
-
-                        <!-- Unggah Multi File -->
-                        <div class="form-group" style="margin-bottom: 0;">
-                            <label class="form-label" style="font-weight: 600; font-size: 0.9rem; margin-bottom: 0.4rem; display: block;">Pilih Gambar Lapangan *</label>
-                            
-                            <div class="upload-zone" onclick="this.querySelector('input').click()">
-                                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                                    <polyline points="17 8 12 3 7 8"></polyline>
-                                    <line x1="12" y1="3" x2="12" y2="15"></line>
-                                </svg>
-                                <div>
-                                    <div style="font-size: 0.85rem; font-weight: 700; color: var(--text-primary);">Pilih atau Tarik Berkas</div>
-                                    <div style="font-size: 0.7rem; color: var(--text-secondary); margin-top: 0.1rem;">Bisa mengunggah multi-gambar sekaligus</div>
-                                </div>
-                                <input type="file" name="images_group[0][]" class="file-input-group" accept="image/*" multiple required style="display: none;">
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Tempat Pratinjau File Dinamis -->
-                    <div class="files-list-container" style="display: none; margin-top: 1.5rem; border-top: 1px dashed var(--border-color); padding-top: 1.25rem; grid-template-columns: 1fr; gap: 0.65rem;">
-                        <!-- JS akan merender file row di sini -->
-                    </div>
                 </div>
+                <h3 class="card-title-text">Survey Lapangan</h3>
+                <p class="card-desc">Unggah dokumentasi foto lapangan konvensional terverifikasi yang dikelompokkan secara rapi berdasarkan nama pemilik lahan di lokasi proyek.</p>
             </div>
-        </div>
-
-        <!-- Footer Form Buttons -->
-        <div style="display: flex; justify-content: flex-end; gap: 1rem; margin-top: 2.5rem; border-top: 1.5px solid var(--border-color); padding-top: 1.75rem;">
-            <a href="<?= base_url('/') ?>" class="btn btn-secondary" style="padding: 0.75rem 1.75rem; border-radius: 10px;">Batal</a>
-            <button type="submit" class="btn btn-primary" style="padding: 0.75rem 2rem; border-radius: 10px; font-weight: 700; display: inline-flex; align-items: center; gap: 0.5rem; box-shadow: 0 4px 15px -3px rgba(99, 102, 241, 0.45);">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
-                    <polyline points="17 21 17 13 7 13 7 21"></polyline>
-                    <polyline points="7 3 7 8 15 8"></polyline>
+            
+            <a href="<?= base_url('survey/create/lapangan') ?>" class="gateway-btn btn-lapangan">
+                <span>Input Survey Lapangan</span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                    <polyline points="12 5 19 12 12 19"></polyline>
                 </svg>
-                Kirim Laporan Survei
-            </button>
-        </div>
-    </form>
-</div>
-
-<!-- ================= TEMPLATE HTML UNTUK DYNAMIC OWNER GROUP (HIDDEN) ================= -->
-<div id="group-template" style="display: none;">
-    <div class="futuristic-owner-card" data-index="__INDEX__" style="animation: cardSlideIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; border-bottom: 1px dashed var(--border-color); padding-bottom: 0.85rem;">
-            <span style="font-weight: 700; color: #a855f7; font-size: 1rem; display: flex; align-items: center; gap: 0.35rem;" class="group-title-number">
-                <span style="background: rgba(168, 85, 247, 0.1); width: 22px; height: 22px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 0.75rem;">__NUMBER__</span>
-                Kelompok Pemilik Lahan #__NUMBER__
-            </span>
-            <button type="button" class="btn-remove-group btn btn-danger btn-sm" style="padding: 0.35rem 0.65rem; border-radius: 6px; font-size: 0.75rem; font-weight: 600;">
-                Hapus Kelompok
-            </button>
+            </a>
         </div>
 
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.75rem; align-items: start;">
-            <!-- Pemilik -->
-            <div class="form-group" style="margin-bottom: 0;">
-                <label class="form-label" style="font-weight: 600; font-size: 0.9rem; margin-bottom: 0.4rem; display: block;">Pemilik Gambar *</label>
-                <select name="owners_dropdown[__INDEX__]" class="enterprise-input owner-select" required>
-                    <option value="">-- Pilih Pemilik Terdaftar --</option>
-                    <option value="new" style="font-weight: bold; color: var(--accent-primary);">+ Tambah Pemilik Baru</option>
-                    <?php foreach ($owners as $owner) : ?>
-                        <option value="<?= $owner['id'] ?>"><?= esc($owner['name']) ?></option>
-                    <?php endforeach; ?>
-                </select>
-                
-                <!-- Input Pemilik Baru (Hidden) -->
-                <div class="new-owner-input-container" style="display: none; margin-top: 0.75rem; animation: cardSlideIn 0.25s ease;">
-                    <input type="text" name="owners_new[__INDEX__]" class="enterprise-input" style="border-color: #0ea5e9;" placeholder="Masukkan Nama Pemilik Baru *">
-                </div>
-            </div>
-
-            <!-- Unggah Multi File -->
-            <div class="form-group" style="margin-bottom: 0;">
-                <label class="form-label" style="font-weight: 600; font-size: 0.9rem; margin-bottom: 0.4rem; display: block;">Pilih Gambar Lapangan *</label>
-                
-                <div class="upload-zone" onclick="this.querySelector('input').click()">
-                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                        <polyline points="17 8 12 3 7 8"></polyline>
-                        <line x1="12" y1="3" x2="12" y2="15"></line>
+        <!-- Card 2: Input Pancang -->
+        <div class="gateway-card card-pancang">
+            <div>
+                <div class="card-icon-wrapper">
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                        <line x1="9" y1="3" x2="9" y2="21"></line>
+                        <line x1="15" y1="3" x2="15" y2="21"></line>
+                        <line x1="3" y1="9" x2="21" y2="9"></line>
+                        <line x1="3" y1="15" x2="21" y2="15"></line>
                     </svg>
-                    <div>
-                        <div style="font-size: 0.85rem; font-weight: 700; color: var(--text-primary);">Pilih atau Tarik Berkas</div>
-                        <div style="font-size: 0.7rem; color: var(--text-secondary); margin-top: 0.1rem;">Bisa mengunggah multi-gambar sekaligus</div>
-                    </div>
-                    <input type="file" name="images_group[__INDEX__][]" class="file-input-group" accept="image/*" multiple required style="display: none;">
                 </div>
+                <h3 class="card-title-text">Input Pancang</h3>
+                <p class="card-desc">Unggah berkas teknis pemancangan seperti Pile Driving Record (PDR), gambar denah pancang, sertifikasi hammer, serta pengujian PDA Test.</p>
             </div>
+
+            <a href="<?= base_url('survey/create/pancang') ?>" class="gateway-btn btn-pancang">
+                <span>Input Data Pancang</span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                    <polyline points="12 5 19 12 12 19"></polyline>
+                </svg>
+            </a>
         </div>
 
-        <!-- Tempat Pratinjau File Dinamis -->
-        <div class="files-list-container" style="display: none; margin-top: 1.5rem; border-top: 1px dashed var(--border-color); padding-top: 1.25rem; grid-template-columns: 1fr; gap: 0.65rem;">
-            <!-- JS akan merender file row di sini -->
+        <!-- Card 3: Input Data Leica -->
+        <div class="gateway-card card-leica">
+            <div>
+                <div class="card-icon-wrapper">
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <circle cx="12" cy="12" r="3"></circle>
+                        <line x1="12" y1="1" x2="12" y2="3"></line>
+                        <line x1="12" y1="21" x2="12" y2="23"></line>
+                        <line x1="1" y1="12" x2="3" y2="12"></line>
+                        <line x1="21" y1="12" x2="23" y2="12"></line>
+                    </svg>
+                </div>
+                <h3 class="card-title-text">Input Data Leica</h3>
+                <p class="card-desc">Unggah file mentah koordinat leica (.gsi, .csv), lembar hasil stake-out lapangan, sertifikat kalibrasi alat survey, serta foto setup instrumen.</p>
+            </div>
+
+            <a href="<?= base_url('survey/create/leica') ?>" class="gateway-btn btn-leica">
+                <span>Input Data Leica</span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                    <polyline points="12 5 19 12 12 19"></polyline>
+                </svg>
+            </a>
         </div>
     </div>
 </div>
-
-<!-- ================= DYNAMIC JS ACTIONS ================= -->
-<script>
-document.addEventListener('DOMContentLoaded', function() {
-    const container = document.getElementById('owner-groups-container');
-    const btnAddGroup = document.getElementById('btn-add-group');
-    const template = document.getElementById('group-template').innerHTML;
-    let groupIndex = 0;
-
-    // Inisialisasi logika event pada kelompok card
-    function initGroupEvents(groupElement, index) {
-        const select = groupElement.querySelector('.owner-select');
-        const newOwnerContainer = groupElement.querySelector('.new-owner-input-container');
-        const newOwnerInput = newOwnerContainer.querySelector('input');
-
-        // Toggle input nama pemilik baru
-        select.addEventListener('change', function() {
-            if (this.value === 'new') {
-                newOwnerContainer.style.display = 'block';
-                newOwnerInput.setAttribute('required', 'required');
-                newOwnerInput.focus();
-            } else {
-                newOwnerContainer.style.display = 'none';
-                newOwnerInput.removeAttribute('required');
-                newOwnerInput.value = '';
-            }
-        });
-
-        // Event listener saat file dipilih
-        const fileInput = groupElement.querySelector('.file-input-group');
-        const filesListContainer = groupElement.querySelector('.files-list-container');
-
-        fileInput.addEventListener('change', function() {
-            filesListContainer.innerHTML = '';
-            const files = this.files;
-
-            if (files.length > 0) {
-                filesListContainer.style.display = 'grid';
-                Array.from(files).forEach((file, fileIdx) => {
-                    const fileRow = document.createElement('div');
-                    fileRow.className = 'file-preview-row';
-                    
-                    const imgUrl = URL.createObjectURL(file);
-                    
-                    fileRow.innerHTML = `
-                        <!-- Small Premium Preview Circle -->
-                        <div style="width: 48px; height: 48px; border-radius: 10px; overflow: hidden; border: 1.5px solid rgba(168, 85, 247, 0.2); flex-shrink: 0; box-shadow: 0 4px 10px rgba(0,0,0,0.05);">
-                            <img src="${imgUrl}" style="width: 100%; height: 100%; object-fit: cover;">
-                        </div>
-                        
-                        <!-- Metadata Column -->
-                        <div style="flex: 1.5; min-width: 0;">
-                            <div style="font-size: 0.85rem; font-weight: 700; color: var(--text-primary); text-overflow: ellipsis; overflow: hidden; white-space: nowrap; margin-bottom: 0.15rem;" title="${escapeHtml(file.name)}">
-                                ${escapeHtml(file.name)}
-                            </div>
-                            <div style="font-size: 0.725rem; color: #94a3b8; font-weight: 500; display: inline-flex; align-items: center; gap: 0.2rem;">
-                                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" style="color: #10b981;">
-                                    <polyline points="20 6 9 17 4 12"></polyline>
-                                </svg>
-                                Ready &bull; ${(file.size / 1024).toFixed(1)} KB
-                            </div>
-                        </div>
-                        
-                        <!-- Manual Name Form Input (Required) -->
-                        <div style="flex: 2;">
-                            <input type="text" name="image_names[${index}][]" class="enterprise-input" style="font-size: 0.85rem; padding: 0.55rem 0.85rem; border-color: rgba(168, 85, 247, 0.25); background: #ffffff;" placeholder="Ketik Nama/Label Gambar Secara Manual *" value="" required>
-                        </div>
-                    `;
-                    filesListContainer.appendChild(fileRow);
-                });
-            } else {
-                filesListContainer.style.display = 'none';
-            }
-        });
-    }
-
-    function escapeHtml(str) {
-        return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
-    }
-
-    // Inisialisasi kelompok default pertama
-    initGroupEvents(container.querySelector('.futuristic-owner-card'), 0);
-
-    // Tambah kelompok baru
-    btnAddGroup.addEventListener('click', function() {
-        groupIndex++;
-        let newGroupHtml = template
-            .replace(/__INDEX__/g, groupIndex)
-            .replace(/__NUMBER__/g, groupIndex + 1);
-            
-        const tempDiv = document.createElement('div');
-        tempDiv.innerHTML = newGroupHtml;
-        const newGroupElement = tempDiv.firstElementChild;
-        
-        container.appendChild(newGroupElement);
-        initGroupEvents(newGroupElement, groupIndex);
-        updateGroupOrdering();
-    });
-
-    // Delegasi penghapusan kelompok card
-    container.addEventListener('click', function(e) {
-        if (e.target && e.target.classList.contains('btn-remove-group')) {
-            const groupCard = e.target.closest('.futuristic-owner-card');
-            groupCard.style.opacity = '0';
-            groupCard.style.transform = 'translateY(15px)';
-            groupCard.style.transition = 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)';
-            setTimeout(() => {
-                groupCard.remove();
-                updateGroupOrdering();
-            }, 300);
-        }
-    });
-
-    function updateGroupOrdering() {
-        const groups = container.querySelectorAll('.futuristic-owner-card');
-        groups.forEach((group, idx) => {
-            group.querySelector('.group-title-number').innerHTML = `
-                <span style="background: rgba(168, 85, 247, 0.1); width: 22px; height: 22px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 0.75rem;">${idx + 1}</span>
-                Kelompok Pemilik Lahan #${idx + 1}
-            `;
-            const btnRemove = group.querySelector('.btn-remove-group');
-            if (groups.length > 1) {
-                btnRemove.style.display = 'block';
-            } else {
-                btnRemove.style.display = 'none';
-            }
-        });
-    }
-});
-</script>
 
 <?= $this->endSection() ?>
