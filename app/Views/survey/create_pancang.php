@@ -367,6 +367,7 @@ $projects = isset($projects) && is_array($projects) ? $projects : [];
         <div class="grid-3" style="grid-template-columns: 2fr 1fr; margin-bottom: 2.5rem; gap: 1.5rem;">
             <div class="form-group">
                 <label for="project_id" class="form-label" style="font-weight: 600; margin-bottom: 0.5rem;">Project ID / Proyek Aktif (dibuat QC) *</label>
+                <input type="text" id="project_id_search" class="enterprise-input" placeholder="Cari Project ID / Nama Proyek..." autocomplete="off" style="margin-bottom: 0.6rem;">
                 <select name="project_id" id="project_id" class="enterprise-input" required>
                     <option value="">-- Pilih Project ID Aktif --</option>
                     <?php foreach ($projects as $proj) : ?>
@@ -375,6 +376,7 @@ $projects = isset($projects) && is_array($projects) ? $projects : [];
                         </option>
                     <?php endforeach; ?>
                 </select>
+                <div id="project_id_counter" style="font-size: 0.82rem; color: var(--text-secondary); margin-top: 0.4rem;"></div>
                 <?php if (isset($errors['project_id'])) : ?>
                     <span style="color: var(--danger); font-size: 0.85rem; margin-top: 0.25rem; display: block;"><?= $errors['project_id'] ?></span>
                 <?php endif; ?>
@@ -389,7 +391,7 @@ $projects = isset($projects) && is_array($projects) ? $projects : [];
             </div>
         </div>
 
-        <!-- ================= SECTION 2: DOKUMEN & FOTO PANCANG ================= -->
+        <!-- ================= SECTION 2: DOKUMEN PANCANG ================= -->
         <div style="border-top: 1.5px solid var(--border-color); padding-top: 2rem; margin-bottom: 2rem;">
             <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1.75rem; flex-wrap: wrap; gap: 1rem;">
                 <div>
@@ -399,9 +401,9 @@ $projects = isset($projects) && is_array($projects) ? $projects : [];
                             <polyline points="17 8 12 3 7 8"></polyline>
                             <line x1="12" y1="3" x2="12" y2="15"></line>
                         </svg>
-                        2. Unggah Dokumen / Gambar Pancang (PD)
+                        2. Unggah Dokumen Pancang
                     </h3>
-                    <p style="font-size: 0.825rem; color: var(--text-secondary); margin-left: 1.2rem;">Pilih jenis laporan/foto pancang, masukkan label berkas, kemudian pilih file (mendukung Gambar dan PDF)</p>
+                    <p style="font-size: 0.825rem; color: var(--text-secondary); margin-left: 1.2rem;">Unggah dokumen PD dan dokumentasi foto pancang dalam satu bagian input.</p>
                 </div>
 
                 <button type="button" id="btn-add-doc" class="btn btn-secondary" style="border-color: #8b5cf6; color: #8b5cf6; padding: 0.6rem 1.25rem; border-radius: 10px; font-weight: 700; display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.85rem;" onmouseover="this.style.background='rgba(139,92,246,0.04)'" onmouseout="this.style.background='none'">
@@ -409,7 +411,7 @@ $projects = isset($projects) && is_array($projects) ? $projects : [];
                         <line x1="12" y1="5" x2="12" y2="19"></line>
                         <line x1="5" y1="12" x2="19" y2="12"></line>
                     </svg>
-                    Tambah Berkas Baru
+                    Tambah Berkas Pancang
                 </button>
             </div>
 
@@ -474,6 +476,39 @@ $projects = isset($projects) && is_array($projects) ? $projects : [];
                             <div class="file-preview-row" id="file-preview-0" style="display: none;">
                                 <!-- Render file detail -->
                             </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="doc-upload-card" style="border-color: rgba(16, 185, 129, 0.25); background: linear-gradient(135deg, rgba(255, 255, 255, 0.96) 0%, rgba(236, 253, 245, 0.92) 100%);">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; border-bottom: 1px dashed rgba(16, 185, 129, 0.25); padding-bottom: 0.85rem;">
+                    <span style="font-weight: 700; color: #10b981; font-size: 1rem; display: flex; align-items: center; gap: 0.35rem;">
+                        <span style="background: rgba(16, 185, 129, 0.1); width: 22px; height: 22px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 0.75rem;">2</span>
+                        Berkas Dokumentasi Pancang #2
+                    </span>
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr; gap: 1.25rem;">
+                    <div class="form-group" style="margin-bottom: 0;">
+                        <label class="form-label" style="font-weight: 600; font-size: 0.9rem; margin-bottom: 0.4rem; display: block;">Input Dokumentasi Pancang</label>
+                        <div class="dokumentasi-upload-zone" onclick="document.getElementById('dokumentasi-files').click()">
+                            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                                <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                                <polyline points="21 15 16 10 5 21"></polyline>
+                            </svg>
+                            <div>
+                                <div style="font-size: 0.9rem; font-weight: 700; color: var(--text-primary);">Klik untuk Pilih Foto Dokumentasi</div>
+                                <div style="font-size: 0.75rem; color: var(--text-secondary); margin-top: 0.25rem;">Bisa pilih lebih dari satu foto, lalu beri nama satu per satu seperti input survey lapangan.</div>
+                            </div>
+                            <input type="file" id="dokumentasi-files" name="dokumentasi_files[]" multiple accept="image/*" style="display: none;" onchange="handleDokumentasiFiles(this)">
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="dokumentasi-preview-grid" id="dokumentasi-preview-grid">
+                            <!-- Preview dokumentasi akan dirender di sini -->
                         </div>
                     </div>
                 </div>
@@ -563,58 +598,15 @@ $projects = isset($projects) && is_array($projects) ? $projects : [];
     </div>
 </div>
 
-<!-- ================= SECTION 3: INPUT DOKUMENTASI PANCANG (MULTIPLE FOTO) ================= -->
-<div class="dokumentasi-section">
-    <div class="dokumentasi-header">
-        <div class="dokumentasi-title-group">
-            <h3>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="color: #10b981;">
-                    <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
-                    <circle cx="8.5" cy="8.5" r="1.5"></circle>
-                    <polyline points="21 15 16 10 5 21"></polyline>
-                </svg>
-                3. Input Dokumentasi Pancang
-            </h3>
-            <p>Unggah foto-foto dokumentasi proses pemancangan. Bisa lebih dari satu foto.</p>
-        </div>
-    </div>
-
-    <div class="dokumentasi-upload-card">
-        <div class="dokumentasi-upload-zone" onclick="document.getElementById('dokumentasi-files').click()">
-            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
-                <circle cx="8.5" cy="8.5" r="1.5"></circle>
-                <polyline points="21 15 16 10 5 21"></polyline>
-            </svg>
-            <div>
-                <div style="font-size: 0.9rem; font-weight: 700; color: var(--text-primary);">Klik untuk Pilih Foto</div>
-                <div style="font-size: 0.75rem; color: var(--text-secondary); margin-top: 0.25rem;">Bisa pilih lebih dari satu foto (JPG, PNG, WEBP - Maks 10MB per file)</div>
-            </div>
-            <input type="file" id="dokumentasi-files" name="dokumentasi_files[]" multiple accept="image/*" style="display: none;" onchange="handleDokumentasiFiles(this)">
-        </div>
-
-        <!-- Preview Grid untuk Dokumentasi -->
-        <div class="dokumentasi-preview-grid" id="dokumentasi-preview-grid">
-            <!-- Preview items akan ditambahkan di sini -->
-        </div>
-
-        <!-- Hidden input untuk menyimpan label foto -->
-        <div id="dokumentasi-labels-container"></div>
-    </div>
-</div>
-
 <script>
     // ================= DOKUMENTASI PANCANG FUNCTIONS =================
     let dokumentasiFiles = [];
 
     function handleDokumentasiFiles(input) {
         const files = Array.from(input.files);
-        const grid = document.getElementById('dokumentasi-preview-grid');
-        const labelsContainer = document.getElementById('dokumentasi-labels-container');
 
-        files.forEach((file, index) => {
-            // Validasi file
-            if (!file.type.startsWith('image/')) {
+        files.forEach((file) => {
+            if (!file.type || !file.type.startsWith('image/')) {
                 alert(`File "${file.name}" bukan file gambar.`);
                 return;
             }
@@ -624,54 +616,73 @@ $projects = isset($projects) && is_array($projects) ? $projects : [];
                 return;
             }
 
-            const fileId = 'dok_' + Date.now() + '_' + index;
             dokumentasiFiles.push({
-                id: fileId,
-                file: file
+                file: file,
+                label: ''
             });
-
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                const previewItem = document.createElement('div');
-                previewItem.className = 'dokumentasi-preview-item';
-                previewItem.id = fileId;
-                previewItem.innerHTML = `
-                    <div class="dokumentasi-preview-wrapper">
-                        <img src="${e.target.result}" class="dokumentasi-preview-image" alt="${file.name}">
-                        <button type="button" class="dokumentasi-preview-remove" onclick="removeDokumentasiFile('${fileId}')">
-                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-                                <line x1="18" y1="6" x2="6" y2="18"></line>
-                                <line x1="6" y1="6" x2="18" y2="18"></line>
-                            </svg>
-                        </button>
-                    </div>
-                    <div class="dokumentasi-preview-info">
-                        <div class="dokumentasi-preview-name">${file.name}</div>
-                        <div class="dokumentasi-preview-size">${(file.size / 1024).toFixed(1)} KB</div>
-                        <input type="text" name="dokumentasi_labels[${fileId}]" class="dokumentasi-label-input" placeholder="Nama/Label Foto...">
-                    </div>
-                `;
-                grid.appendChild(previewItem);
-            };
-            reader.readAsDataURL(file);
         });
 
-        // Reset input agar bisa pilih file yang sama lagi
-        input.value = '';
+        syncDokumentasiInputFiles();
+        renderDokumentasiFiles();
     }
 
-    function removeDokumentasiFile(fileId) {
-        const element = document.getElementById(fileId);
-        if (element) {
-            element.style.opacity = '0';
-            element.style.transform = 'scale(0.9)';
-            setTimeout(() => {
-                element.remove();
-            }, 200);
+    function syncDokumentasiInputFiles() {
+        const input = document.getElementById('dokumentasi-files');
+        const dataTransfer = new DataTransfer();
+
+        dokumentasiFiles.forEach((item) => {
+            if (item && item.file) {
+                dataTransfer.items.add(item.file);
+            }
+        });
+
+        input.files = dataTransfer.files;
+    }
+
+    function setDokumentasiLabel(index, value) {
+        if (dokumentasiFiles[index]) {
+            dokumentasiFiles[index].label = value;
+        }
+    }
+
+    function renderDokumentasiFiles() {
+        const grid = document.getElementById('dokumentasi-preview-grid');
+        grid.innerHTML = '';
+
+        dokumentasiFiles.forEach((item, index) => {
+            const file = item.file;
+            const previewItem = document.createElement('div');
+            previewItem.className = 'dokumentasi-preview-item';
+
+            const imageUrl = URL.createObjectURL(file);
+            previewItem.innerHTML = `
+                <div class="dokumentasi-preview-wrapper">
+                    <img src="${imageUrl}" class="dokumentasi-preview-image" alt="${escapeHtml(file.name)}">
+                    <button type="button" class="dokumentasi-preview-remove" onclick="removeDokumentasiFile(${index})">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="18" y1="6" x2="6" y2="18"></line>
+                            <line x1="6" y1="6" x2="18" y2="18"></line>
+                        </svg>
+                    </button>
+                </div>
+                <div class="dokumentasi-preview-info">
+                    <div class="dokumentasi-preview-name" title="${escapeHtml(file.name)}">${escapeHtml(file.name)}</div>
+                    <div class="dokumentasi-preview-size">${(file.size / 1024).toFixed(1)} KB</div>
+                    <input type="text" name="dokumentasi_labels[]" class="dokumentasi-label-input" placeholder="Nama/Label Foto..." value="${escapeHtml(item.label || '')}" oninput="setDokumentasiLabel(${index}, this.value)">
+                </div>
+            `;
+            grid.appendChild(previewItem);
+        });
+    }
+
+    function removeDokumentasiFile(index) {
+        if (index < 0 || index >= dokumentasiFiles.length) {
+            return;
         }
 
-        // Hapus dari array
-        dokumentasiFiles = dokumentasiFiles.filter(f => f.id !== fileId);
+        dokumentasiFiles.splice(index, 1);
+        syncDokumentasiInputFiles();
+        renderDokumentasiFiles();
     }
 
     // Handler perubahan dropdown kategori dokumen
@@ -756,6 +767,54 @@ $projects = isset($projects) && is_array($projects) ? $projects : [];
     }
 
     document.addEventListener('DOMContentLoaded', function() {
+        const projectSearch = document.getElementById('project_id_search');
+        const projectSelect = document.getElementById('project_id');
+        const projectCounter = document.getElementById('project_id_counter');
+
+        if (projectSearch && projectSelect) {
+            const options = Array.from(projectSelect.options);
+            const dataOptions = options.slice(1);
+            let filterTimer = null;
+
+            const applyProjectFilter = () => {
+                const query = projectSearch.value.trim().toLowerCase();
+                const total = dataOptions.length;
+                let visibleCount = 0;
+
+                dataOptions.forEach((opt) => {
+                    const text = (opt.textContent || '').toLowerCase();
+                    const match = opt.selected || query === '' || text.includes(query);
+                    opt.hidden = !match;
+                    opt.disabled = !match;
+                    if (match) visibleCount++;
+                });
+
+                if (projectCounter) {
+                    if (query === '') {
+                        projectCounter.textContent = `Total proyek: ${total}`;
+                    } else if (visibleCount === 0) {
+                        projectCounter.textContent = `Tidak ada hasil untuk "${projectSearch.value.trim()}"`;
+                    } else {
+                        projectCounter.textContent = `Menampilkan ${visibleCount} dari ${total}`;
+                    }
+                }
+            };
+
+            projectSearch.addEventListener('input', () => {
+                window.clearTimeout(filterTimer);
+                filterTimer = window.setTimeout(applyProjectFilter, 80);
+            });
+
+            projectSearch.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    projectSearch.value = '';
+                    applyProjectFilter();
+                }
+            });
+
+            applyProjectFilter();
+        }
+
         const container = document.getElementById('docs-container');
         const btnAddDoc = document.getElementById('btn-add-doc');
         const template = document.getElementById('doc-template').innerHTML;

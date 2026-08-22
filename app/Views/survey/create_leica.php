@@ -187,6 +187,7 @@ $projects = isset($projects) && is_array($projects) ? $projects : [];
         <div class="grid-3" style="grid-template-columns: 2fr 1fr; margin-bottom: 2.5rem; gap: 1.5rem;">
             <div class="form-group">
                 <label for="project_id" class="form-label" style="font-weight: 600; margin-bottom: 0.5rem;">Project ID / Proyek Aktif (dibuat QC) *</label>
+                <input type="text" id="project_id_search" class="enterprise-input" placeholder="Cari Project ID / Nama Proyek..." autocomplete="off" style="margin-bottom: 0.6rem;">
                 <select name="project_id" id="project_id" class="enterprise-input" required>
                     <option value="">-- Pilih Project ID Aktif --</option>
                     <?php foreach ($projects as $proj) : ?>
@@ -195,6 +196,7 @@ $projects = isset($projects) && is_array($projects) ? $projects : [];
                         </option>
                     <?php endforeach; ?>
                 </select>
+                <div id="project_id_counter" style="font-size: 0.82rem; color: var(--text-secondary); margin-top: 0.4rem;"></div>
                 <?php if (isset($errors['project_id'])) : ?>
                     <span style="color: var(--danger); font-size: 0.85rem; margin-top: 0.25rem; display: block;"><?= $errors['project_id'] ?></span>
                 <?php endif; ?>
@@ -474,6 +476,54 @@ $projects = isset($projects) && is_array($projects) ? $projects : [];
     }
 
     document.addEventListener('DOMContentLoaded', function() {
+        const projectSearch = document.getElementById('project_id_search');
+        const projectSelect = document.getElementById('project_id');
+        const projectCounter = document.getElementById('project_id_counter');
+
+        if (projectSearch && projectSelect) {
+            const options = Array.from(projectSelect.options);
+            const dataOptions = options.slice(1);
+            let filterTimer = null;
+
+            const applyProjectFilter = () => {
+                const query = projectSearch.value.trim().toLowerCase();
+                const total = dataOptions.length;
+                let visibleCount = 0;
+
+                dataOptions.forEach((opt) => {
+                    const text = (opt.textContent || '').toLowerCase();
+                    const match = opt.selected || query === '' || text.includes(query);
+                    opt.hidden = !match;
+                    opt.disabled = !match;
+                    if (match) visibleCount++;
+                });
+
+                if (projectCounter) {
+                    if (query === '') {
+                        projectCounter.textContent = `Total proyek: ${total}`;
+                    } else if (visibleCount === 0) {
+                        projectCounter.textContent = `Tidak ada hasil untuk "${projectSearch.value.trim()}"`;
+                    } else {
+                        projectCounter.textContent = `Menampilkan ${visibleCount} dari ${total}`;
+                    }
+                }
+            };
+
+            projectSearch.addEventListener('input', () => {
+                window.clearTimeout(filterTimer);
+                filterTimer = window.setTimeout(applyProjectFilter, 80);
+            });
+
+            projectSearch.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    projectSearch.value = '';
+                    applyProjectFilter();
+                }
+            });
+
+            applyProjectFilter();
+        }
+
         const container = document.getElementById('docs-container');
         const btnAddDoc = document.getElementById('btn-add-doc');
         const template = document.getElementById('doc-template').innerHTML;

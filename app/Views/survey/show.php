@@ -171,6 +171,10 @@ $currentSurveyor = isset($currentSurveyor) ? $currentSurveyor : '';
     </div>
 </div>
 
+<?php
+$isFieldSurvey = !isset($survey['type']) || $survey['type'] === 'lapangan';
+$badgeText = $isFieldSurvey ? 'Gambar' : 'Berkas';
+?>
 <?php if (empty($groupedImages)) : ?>
     <div class="empty-state">
         <div class="empty-icon">
@@ -180,15 +184,11 @@ $currentSurveyor = isset($currentSurveyor) ? $currentSurveyor : '';
                 <line x1="12" y1="16" x2="12.01" y2="16"></line>
             </svg>
         </div>
-        <h3 class="card-title">Tidak Ada Gambar</h3>
-        <p class="empty-text">Belum ada gambar survei yang diunggah untuk proyek ini.</p>
+        <h3 class="card-title">Tidak Ada <?= esc($badgeText) ?></h3>
+        <p class="empty-text">Belum ada <?= strtolower($badgeText) ?> survei yang diunggah untuk proyek ini.</p>
     </div>
 <?php else : ?>
     <!-- Looping Kelompok Gambar Berdasarkan Pemilik -->
-    <?php
-    $isFieldSurvey = !isset($survey['type']) || $survey['type'] === 'lapangan';
-    $badgeText = $isFieldSurvey ? 'Gambar' : 'Berkas';
-    ?>
     <?php foreach ($groupedImages as $ownerName => $images) : ?>
         <div class="owner-group" style="margin-bottom: 2.5rem;">
             <h2 class="owner-group-title">
@@ -282,14 +282,279 @@ $currentSurveyor = isset($currentSurveyor) ? $currentSurveyor : '';
 
 <!-- ================= QC VERIFICATION FORM PANEL ================= -->
 <?php if ($currentRole === 'qc' || $currentRole === 'supervisor') : ?>
-    <div class="card" style="margin-top: 3.5rem; border: 1px solid rgba(99, 102, 241, 0.25); background: rgba(30, 41, 59, 0.9); box-shadow: 0 15px 30px rgba(0,0,0,0.3);">
-        <h3 class="card-title" style="border-bottom: 1px solid var(--border-color); padding-bottom: 0.75rem; margin-bottom: 1.5rem; display: flex; align-items: center; gap: 0.5rem; color: var(--text-primary);">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="color: var(--accent-primary);">
-                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
-                <polyline points="22 4 12 14.01 9 11.01"></polyline>
-            </svg>
-            <?= $currentRole === 'supervisor' ? 'Panel Evaluasi & Override Supervisor' : 'Panel Evaluasi & Verifikasi QC' ?>
-        </h3>
+    <style>
+        .qc-eval-panel {
+            margin-top: 3.25rem;
+            padding: 0;
+            border-radius: 18px;
+            background: rgba(255, 255, 255, 0.86);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border: 1px solid rgba(15, 23, 42, 0.08);
+            box-shadow: 0 18px 45px rgba(2, 6, 23, 0.08);
+            overflow: hidden;
+        }
+
+        .qc-eval-accent {
+            height: 6px;
+            background: linear-gradient(90deg, rgba(13, 148, 136, 1) 0%, rgba(16, 185, 129, 1) 35%, rgba(59, 130, 246, 1) 70%, rgba(168, 85, 247, 1) 100%);
+        }
+
+        .qc-eval-header {
+            padding: 1.25rem 1.35rem 0.9rem;
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 1rem;
+            border-bottom: 1px solid rgba(15, 23, 42, 0.06);
+        }
+
+        .qc-eval-title {
+            display: flex;
+            align-items: center;
+            gap: 0.65rem;
+            margin: 0;
+            font-size: 1.05rem;
+            font-weight: 800;
+            color: var(--text-primary);
+            letter-spacing: 0.01em;
+        }
+
+        .qc-eval-title-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--accent-primary);
+            background: linear-gradient(135deg, rgba(13, 148, 136, 0.14), rgba(16, 185, 129, 0.10));
+            border: 1px solid rgba(13, 148, 136, 0.18);
+        }
+
+        .qc-eval-subtitle {
+            margin-top: 0.35rem;
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            line-height: 1.4;
+        }
+
+        .qc-eval-status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            padding: 0.35rem 0.65rem;
+            border-radius: 999px;
+            font-size: 0.72rem;
+            font-weight: 800;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            border: 1px solid rgba(15, 23, 42, 0.08);
+            background: rgba(248, 250, 252, 0.9);
+            color: var(--text-secondary);
+            white-space: nowrap;
+        }
+
+        .qc-eval-body {
+            padding: 1.25rem 1.35rem 1.35rem;
+        }
+
+        .qc-eval-grid {
+            display: grid;
+            grid-template-columns: 1.05fr 1.95fr;
+            gap: 1.4rem;
+            align-items: start;
+        }
+
+        @media (max-width: 980px) {
+            .qc-eval-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .qc-eval-choice-list {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 0.75rem;
+            margin-top: 0.6rem;
+        }
+
+        .qc-eval-choice {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+            padding: 0.95rem 1rem;
+            border-radius: 14px;
+            border: 1px solid rgba(15, 23, 42, 0.12);
+            background: rgba(248, 250, 252, 0.8);
+            cursor: pointer;
+            transition: var(--transition);
+            user-select: none;
+        }
+
+        .qc-eval-choice:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 14px 25px rgba(2, 6, 23, 0.06);
+        }
+
+        .qc-eval-choice.is-active {
+            border-width: 2px;
+            background: #ffffff;
+            box-shadow: 0 18px 35px rgba(2, 6, 23, 0.08);
+        }
+
+        .qc-eval-choice-main {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            min-width: 0;
+        }
+
+        .qc-eval-choice-icon {
+            width: 38px;
+            height: 38px;
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid rgba(15, 23, 42, 0.08);
+            background: rgba(255, 255, 255, 0.9);
+            flex-shrink: 0;
+        }
+
+        .qc-eval-choice-title {
+            font-weight: 900;
+            font-size: 0.9rem;
+            letter-spacing: 0.02em;
+        }
+
+        .qc-eval-choice-hint {
+            font-size: 0.78rem;
+            color: var(--text-secondary);
+            margin-top: 0.1rem;
+            line-height: 1.35;
+        }
+
+        .qc-eval-choice--approved.is-active {
+            border-color: rgba(22, 163, 74, 0.55);
+        }
+
+        .qc-eval-choice--approved .qc-eval-choice-icon {
+            color: var(--success);
+            background: rgba(22, 163, 74, 0.08);
+            border-color: rgba(22, 163, 74, 0.20);
+        }
+
+        .qc-eval-choice--rejected.is-active {
+            border-color: rgba(220, 38, 38, 0.55);
+        }
+
+        .qc-eval-choice--rejected .qc-eval-choice-icon {
+            color: var(--danger);
+            background: rgba(220, 38, 38, 0.08);
+            border-color: rgba(220, 38, 38, 0.18);
+        }
+
+        .qc-eval-choice input {
+            transform: scale(1.05);
+            accent-color: var(--accent-primary);
+        }
+
+        .qc-eval-reasons {
+            margin-top: 1rem;
+            padding: 1rem;
+            border-radius: 16px;
+            border: 1px solid rgba(220, 38, 38, 0.14);
+            background: linear-gradient(135deg, rgba(220, 38, 38, 0.06), rgba(248, 250, 252, 0.7));
+        }
+
+        .qc-eval-reason-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0.6rem;
+        }
+
+        @media (max-width: 520px) {
+            .qc-eval-reason-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .qc-reason-chip {
+            display: flex;
+            align-items: flex-start;
+            gap: 0.6rem;
+            padding: 0.65rem 0.75rem;
+            border-radius: 14px;
+            border: 1px solid rgba(15, 23, 42, 0.10);
+            background: rgba(255, 255, 255, 0.9);
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .qc-reason-chip:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 12px 22px rgba(2, 6, 23, 0.06);
+        }
+
+        .qc-reason-chip input {
+            margin-top: 0.12rem;
+            accent-color: var(--danger);
+        }
+
+        .qc-eval-notes-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            flex-wrap: wrap;
+            margin-bottom: 0.55rem;
+        }
+
+        .qc-eval-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1rem;
+            border-top: 1px solid rgba(15, 23, 42, 0.06);
+            padding-top: 1rem;
+            margin-top: 1.25rem;
+        }
+
+        @media (max-width: 640px) {
+            .qc-eval-footer {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .qc-eval-footer .btn {
+                width: 100%;
+            }
+        }
+    </style>
+
+    <div class="card qc-eval-panel">
+        <div class="qc-eval-accent"></div>
+
+        <div class="qc-eval-header">
+            <div>
+                <h3 class="qc-eval-title">
+                    <span class="qc-eval-title-icon">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                            <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                        </svg>
+                    </span>
+                    <?= $currentRole === 'supervisor' ? 'Panel Evaluasi & Override Supervisor' : 'Panel Evaluasi & Verifikasi QC' ?>
+                </h3>
+                <div class="qc-eval-subtitle">Tentukan hasil verifikasi dan tuliskan catatan yang jelas agar surveyor bisa memperbaiki dengan cepat.</div>
+            </div>
+            <div class="qc-eval-status-pill">
+                <span style="width: 7px; height: 7px; border-radius: 999px; background: <?= $statusColor ?>;"></span>
+                <?= esc($survey['status'] ?? '') ?>
+            </div>
+        </div>
 
         <?php
         $currentStatus = old('status', $survey['status']);
@@ -297,68 +562,110 @@ $currentSurveyor = isset($currentSurveyor) ? $currentSurveyor : '';
         $selectedReasonCodes = is_array($oldReasonCodes) ? $oldReasonCodes : ($storedReasonCodes ?? []);
         ?>
 
-        <form action="<?= base_url('survey/verify/' . $survey['id']) ?>" method="post">
-            <?= csrf_field() ?>
+        <div class="qc-eval-body">
+            <form action="<?= base_url('survey/verify/' . $survey['id']) ?>" method="post">
+                <?= csrf_field() ?>
 
-            <div style="display: grid; grid-template-columns: 1fr 2fr; gap: 2rem; align-items: flex-start;">
-                <!-- Status Choice -->
-                <div class="form-group">
-                    <label class="form-label" style="font-weight: 600;">Status Keputusan *</label>
-                    <div style="display: flex; flex-direction: column; gap: 0.75rem; margin-top: 0.5rem;">
-                        <!-- Radio Approved -->
-                        <label style="display: flex; align-items: center; gap: 0.75rem; border: 2px solid <?= $currentStatus === 'Approved' ? 'var(--success)' : 'var(--border-color)' ?>; background: rgba(16, 185, 129, 0.03); padding: 0.85rem 1.25rem; border-radius: 10px; cursor: pointer; transition: var(--transition);" id="label-verify-approved">
-                            <input type="radio" name="status" value="Approved" id="verify-approved" <?= $currentStatus === 'Approved' ? 'checked' : '' ?> style="accent-color: var(--success);" required>
-                            <span style="font-weight: 600; color: var(--success);">SETUJUI (Approve)</span>
-                        </label>
+                <div class="qc-eval-grid">
+                    <div class="form-group" style="margin: 0;">
+                        <label class="form-label" style="font-weight: 800;">Status Keputusan *</label>
 
-                        <!-- Radio Rejected -->
-                        <label style="display: flex; align-items: center; gap: 0.75rem; border: 2px solid <?= $currentStatus === 'Rejected' ? 'var(--danger)' : 'var(--border-color)' ?>; background: rgba(239, 68, 68, 0.03); padding: 0.85rem 1.25rem; border-radius: 10px; cursor: pointer; transition: var(--transition);" id="label-verify-rejected">
-                            <input type="radio" name="status" value="Rejected" id="verify-rejected" <?= $currentStatus === 'Rejected' ? 'checked' : '' ?> style="accent-color: var(--danger);">
-                            <span style="font-weight: 600; color: var(--danger);">TOLAK (Reject)</span>
-                        </label>
-                    </div>
+                        <div class="qc-eval-choice-list">
+                            <label class="qc-eval-choice qc-eval-choice--approved <?= $currentStatus === 'Approved' ? 'is-active' : '' ?>" id="label-verify-approved">
+                                <span class="qc-eval-choice-main">
+                                    <span class="qc-eval-choice-icon">
+                                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+                                            <path d="M20 6 9 17l-5-5"></path>
+                                        </svg>
+                                    </span>
+                                    <span style="min-width: 0;">
+                                        <div class="qc-eval-choice-title" style="color: var(--success);">SETUJUI</div>
+                                        <div class="qc-eval-choice-hint">Data siap dilanjutkan, tidak perlu perbaikan.</div>
+                                    </span>
+                                </span>
+                                <input type="radio" name="status" value="Approved" id="verify-approved" <?= $currentStatus === 'Approved' ? 'checked' : '' ?> required>
+                            </label>
 
-                    <div id="reason-codes-section" style="margin-top: 1.25rem; padding: 1rem; border-radius: 12px; border: 1px solid rgba(239, 68, 68, 0.25); background: rgba(239, 68, 68, 0.06);">
-                        <label class="form-label" style="font-weight: 700; color: #f87171; margin-bottom: 0.5rem; display: block;">Reason Codes (untuk Reject)</label>
-                        <div style="display: grid; grid-template-columns: 1fr; gap: 0.5rem;">
-                            <?php foreach (($reasonLabelMap ?? []) as $code => $label) : ?>
-                                <label style="display: flex; align-items: center; gap: 0.6rem; padding: 0.55rem 0.75rem; border-radius: 10px; border: 1px solid rgba(239, 68, 68, 0.20); background: rgba(15, 23, 42, 0.35); cursor: pointer;">
-                                    <input type="checkbox" name="reason_codes[]" value="<?= esc($code) ?>" <?= in_array($code, $selectedReasonCodes, true) ? 'checked' : '' ?> style="accent-color: var(--danger);">
-                                    <span style="font-size: 0.85rem; font-weight: 600; color: var(--text-primary);"><?= esc($label) ?></span>
-                                </label>
-                            <?php endforeach; ?>
+                            <label class="qc-eval-choice qc-eval-choice--rejected <?= $currentStatus === 'Rejected' ? 'is-active' : '' ?>" id="label-verify-rejected">
+                                <span class="qc-eval-choice-main">
+                                    <span class="qc-eval-choice-icon">
+                                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+                                            <path d="M18 6 6 18"></path>
+                                            <path d="M6 6l12 12"></path>
+                                        </svg>
+                                    </span>
+                                    <span style="min-width: 0;">
+                                        <div class="qc-eval-choice-title" style="color: var(--danger);">TOLAK</div>
+                                        <div class="qc-eval-choice-hint">Ada temuan, perlu koreksi sebelum bisa di-approve.</div>
+                                    </span>
+                                </span>
+                                <input type="radio" name="status" value="Rejected" id="verify-rejected" <?= $currentStatus === 'Rejected' ? 'checked' : '' ?>>
+                            </label>
                         </div>
-                        <p style="color: var(--text-secondary); font-size: 0.8rem; margin-top: 0.6rem;">Pilih minimal 1 alasan, atau isi Catatan QC.</p>
+
+                        <div id="reason-codes-section" class="qc-eval-reasons">
+                            <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 0.75rem;">
+                                <div style="font-weight: 900; color: var(--danger); display: inline-flex; align-items: center; gap: 0.5rem;">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M12 9v4"></path>
+                                        <path d="M12 17h.01"></path>
+                                        <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"></path>
+                                    </svg>
+                                    Reason Codes
+                                </div>
+                                <div style="font-size: 0.78rem; color: var(--text-secondary);">Wajib untuk Reject (minimal 1) atau tulis catatan.</div>
+                            </div>
+
+                            <div class="qc-eval-reason-grid">
+                                <?php foreach (($reasonLabelMap ?? []) as $code => $label) : ?>
+                                    <label class="qc-reason-chip">
+                                        <input type="checkbox" name="reason_codes[]" value="<?= esc($code) ?>" <?= in_array($code, $selectedReasonCodes, true) ? 'checked' : '' ?>>
+                                        <span style="font-size: 0.85rem; font-weight: 700; color: var(--text-primary); line-height: 1.35;"><?= esc($label) ?></span>
+                                    </label>
+                                <?php endforeach; ?>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-group" style="margin: 0;">
+                        <div class="qc-eval-notes-header">
+                            <label for="qc_notes" class="form-label" style="font-weight: 800; margin: 0;">Catatan Evaluasi</label>
+                            <select id="qc_notes_template" class="form-control" style="max-width: 340px; font-size: 0.85rem; padding: 0.5rem 0.75rem; border-radius: 12px;">
+                                <option value="">Template catatan...</option>
+                                <option value="Mohon lengkapi dokumen yang kurang sesuai checklist.">Dokumen kurang</option>
+                                <option value="Mohon unggah ulang foto yang blur/gelap agar objek terlihat jelas.">Foto blur/gelap</option>
+                                <option value="Mohon perbaiki label/nama berkas agar sesuai standar dan mudah diverifikasi.">Label tidak sesuai</option>
+                                <option value="Mohon lengkapi data/foto agar memenuhi kebutuhan verifikasi QC.">Data tidak lengkap</option>
+                            </select>
+                        </div>
+
+                        <textarea name="qc_notes" id="qc_notes" class="form-control" rows="5" style="resize: vertical; line-height: 1.55; border-radius: 14px;" placeholder="Tulis temuan verifikasi, koreksi, atau arahan perbaikan yang spesifik..."><?= esc(old('qc_notes', $survey['qc_notes'])) ?></textarea>
+                        <div style="display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-top: 0.5rem;">
+                            <div style="color: var(--text-secondary); font-size: 0.8rem;">Catatan ini akan terlihat oleh Surveyor.</div>
+                            <div style="color: var(--text-secondary); font-size: 0.8rem;">Tips: sebutkan file/label yang bermasalah.</div>
+                        </div>
                     </div>
                 </div>
 
-                <!-- Notes Content -->
-                <div class="form-group">
-                    <div style="display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: 0.5rem;">
-                        <label for="qc_notes" class="form-label" style="font-weight: 600; margin: 0;">Catatan Review Lapangan</label>
-                        <select id="qc_notes_template" class="form-control" style="max-width: 320px; font-size: 0.85rem; padding: 0.45rem 0.65rem; border-radius: 10px;">
-                            <option value="">Template catatan...</option>
-                            <option value="Mohon lengkapi dokumen yang kurang sesuai checklist.">Dokumen kurang</option>
-                            <option value="Mohon unggah ulang foto yang blur/gelap agar objek terlihat jelas.">Foto blur/gelap</option>
-                            <option value="Mohon perbaiki label/nama berkas agar sesuai standar dan mudah diverifikasi.">Label tidak sesuai</option>
-                            <option value="Mohon lengkapi data/foto agar memenuhi kebutuhan verifikasi QC.">Data tidak lengkap</option>
-                        </select>
+                <div class="qc-eval-footer">
+                    <div style="font-size: 0.82rem; color: var(--text-secondary); display: inline-flex; align-items: center; gap: 0.45rem;">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="color: var(--accent-primary);">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <path d="M12 16v-4"></path>
+                            <path d="M12 8h.01"></path>
+                        </svg>
+                        Pastikan status sesuai temuan dan catatan cukup jelas.
                     </div>
-                    <textarea name="qc_notes" id="qc_notes" class="form-control" rows="4" style="resize: vertical; line-height: 1.5;" placeholder="Masukkan temuan verifikasi, koreksi, atau evaluasi foto di lapangan..."><?= esc(old('qc_notes', $survey['qc_notes'])) ?></textarea>
-                    <p style="color: var(--text-secondary); font-size: 0.8rem; margin-top: 0.4rem;">Catatan ini akan langsung terlihat oleh Surveyor bersangkutan agar dapat diperbaiki.</p>
+                    <button type="submit" class="btn btn-primary">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="22" y1="2" x2="11" y2="13"></line>
+                            <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                        </svg>
+                        Kirim Hasil Verifikasi
+                    </button>
                 </div>
-            </div>
-
-            <div style="display: flex; justify-content: flex-end; border-top: 1px solid var(--border-color); padding-top: 1.25rem; margin-top: 1rem;">
-                <button type="submit" class="btn btn-primary">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                        <line x1="22" y1="2" x2="11" y2="13"></line>
-                        <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
-                    </svg>
-                    Kirim Hasil Verifikasi
-                </button>
-            </div>
-        </form>
+            </form>
+        </div>
     </div>
 
     <script>
@@ -380,16 +687,16 @@ $currentSurveyor = isset($currentSurveyor) ? $currentSurveyor : '';
 
             radApproved.addEventListener('change', function() {
                 if (this.checked) {
-                    lblApproved.style.borderColor = 'var(--success)';
-                    lblRejected.style.borderColor = 'var(--border-color)';
+                    lblApproved.classList.add('is-active');
+                    lblRejected.classList.remove('is-active');
                     syncReasonVisibility();
                 }
             });
 
             radRejected.addEventListener('change', function() {
                 if (this.checked) {
-                    lblRejected.style.borderColor = 'var(--danger)';
-                    lblApproved.style.borderColor = 'var(--border-color)';
+                    lblRejected.classList.add('is-active');
+                    lblApproved.classList.remove('is-active');
                     syncReasonVisibility();
                 }
             });

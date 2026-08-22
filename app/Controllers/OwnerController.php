@@ -44,4 +44,85 @@ class OwnerController extends BaseController
             'images' => $images,
         ]);
     }
+
+    public function update(int $id)
+    {
+        $session = session();
+        $currentRole = $session->get('current_role');
+        
+        if ($currentRole !== 'qc' && $currentRole !== 'supervisor') {
+            return redirect()->to('/')->with('error', 'Akses ditolak.');
+        }
+
+        $ownerModel = new \App\Models\OwnerModel();
+        $owner = $ownerModel->find($id);
+        if (!$owner) {
+            return redirect()->back()->with('error', 'Pemilik tidak ditemukan.');
+        }
+
+        $systemOwners = ['Data Pancang', 'Data Leica', 'Umum/Anonim'];
+        if (in_array($owner['name'], $systemOwners, true)) {
+            return redirect()->back()->with('error', 'Gagal: Nama pemilik sistem default tidak boleh diubah.');
+        }
+
+        $rules = [
+            'name' => "required|min_length[3]|max_length[255]|is_unique[owners.name,id,{$id}]",
+        ];
+
+        $messages = [
+            'name' => [
+                'is_unique' => 'Nama pemilik ini sudah digunakan. Silakan gunakan nama lain.',
+                'required'  => 'Nama pemilik wajib diisi.',
+                'min_length'=> 'Nama pemilik minimal terdiri dari 3 karakter.',
+            ]
+        ];
+
+        if (!$this->validate($rules, $messages)) {
+            return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
+        }
+
+        $newName = trim((string)$this->request->getPost('name'));
+
+        $ownerModel->update($id, [
+            'name' => $newName,
+        ]);
+
+        \App\Models\ActivityLogModel::log('update', "Memperbarui nama Pemilik Gambar dari '{$owner['name']}' menjadi '{$newName}'");
+
+        return redirect()->to('/owners')->with('success', 'Nama pemilik gambar berhasil diperbarui.');
+    }
+
+    public function delete(int $id)
+    {
+        $session = session();
+        $currentRole = $session->get('current_role');
+        
+        if ($currentRole !== 'qc' && $currentRole !== 'supervisor') {
+            return redirect()->to('/')->with('error', 'Akses ditolak.');
+        }
+
+        $ownerModel = new \App\Models\OwnerModel();
+        $owner = $ownerModel->find($id);
+        if (!$owner) {
+            return redirect()->back()->with('error', 'Pemilik tidak ditemukan.');
+        }
+
+        $systemOwners = ['Data Pancang', 'Data Leica', 'Umum/Anonim'];
+        if (in_array($owner['name'], $systemOwners, true)) {
+            return redirect()->back()->with('error', 'Gagal: Pemilik sistem default tidak boleh dihapus.');
+        }
+
+        $surveyImageModel = new \App\Models\SurveyImageModel();
+        $imageCount = $surveyImageModel->where('owner_id', $id)->countAllResults();
+
+        if ($imageCount > 0) {
+            return redirect()->back()->with('error', "Gagal menghapus: Pemilik '{$owner['name']}' masih memiliki {$imageCount} gambar survei aktif.");
+        }
+
+        $ownerModel->delete($id);
+
+        \App\Models\ActivityLogModel::log('delete', "Menghapus Pemilik Gambar: " . $owner['name']);
+
+        return redirect()->to('/owners')->with('success', 'Pemilik gambar berhasil dihapus.');
+    }
 }

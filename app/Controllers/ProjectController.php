@@ -130,12 +130,16 @@ class ProjectController extends BaseController
         }
 
         $surveyModel = new \App\Models\SurveyModel();
-        $surveys = $surveyModel->select('surveys.*, COUNT(survey_images.id) as image_count')
-                               ->join('survey_images', 'survey_images.survey_id = surveys.id', 'left')
-                               ->where('surveys.project_id', $id)
-                               ->groupBy('surveys.id')
+        $surveys = $surveyModel->where('surveys.project_id', $id)
                                ->orderBy('surveys.survey_date', 'DESC')
                                ->findAll();
+
+        $surveyIds = array_map(static fn($row) => (int) $row['id'], $surveys);
+        $combinedCounts = $this->getCombinedSurveyFileCounts($surveyIds);
+        foreach ($surveys as &$survey) {
+            $survey['image_count'] = $combinedCounts[(int) $survey['id']] ?? 0;
+        }
+        unset($survey);
 
         return view('project/show', [
             'project'     => $project,
@@ -164,7 +168,8 @@ class ProjectController extends BaseController
                                  COUNT(surveys.id) as total_surveys')
                        ->join('surveys', 'surveys.project_id = projects.id', 'left')
                        ->groupBy('projects.id')
-                       ->orderBy('projects.project_id', 'ASC')
+                       ->orderBy('projects.created_at', 'DESC')
+                       ->orderBy('projects.id', 'DESC')
                        ->get()
                        ->getResultArray();
 
@@ -288,7 +293,9 @@ class ProjectController extends BaseController
         // Ambil semua data pancang
         $pancangSurveys = $surveyModel->where('project_id', $id)->where('type', 'pancang')->orderBy('survey_date', 'DESC')->findAll();
         foreach ($pancangSurveys as &$srv) {
-            $srv['files'] = $surveyImageModel->where('survey_id', $srv['id'])->findAll();
+            $files = $surveyImageModel->where('survey_id', $srv['id'])->findAll();
+            $docFiles = $this->getPancangDocumentationFiles((int) $srv['id']);
+            $srv['files'] = array_merge($files, $docFiles);
         }
 
         // Ambil semua data leica
@@ -355,6 +362,10 @@ class ProjectController extends BaseController
                                        ->where('survey_images.survey_id', $survey['id'])
                                        ->findAll();
 
+            if (($survey['type'] ?? '') === 'pancang') {
+                $images = array_merge($images, $this->getPancangDocumentationFiles((int) $survey['id'], true));
+            }
+
             foreach ($images as $img) {
                 $realPath = FCPATH . $img['image_path'];
                 if (file_exists($realPath) && is_file($realPath)) {
@@ -404,5 +415,147 @@ class ProjectController extends BaseController
         readfile($zipFilePath);
         unlink($zipFilePath);
         exit;
+    }
+
+    private function getCombinedSurveyFileCounts(array $surveyIds): array
+    {
+        $surveyIds = array_values(array_unique(array_filter(array_map('intval', $surveyIds))));
+        if (empty($surveyIds)) {
+            return [];
+        }
+
+        $counts = array_fill_keys($surveyIds, 0);
+        $db = \Config\Database::connect();
+
+        $imageRows = $db->table('survey_images')
+            ->select('survey_id, COUNT(id) as total_files')
+            ->whereIn('survey_id', $surveyIds)
+            ->groupBy('survey_id')
+            ->get()
+            ->getResultArray();
+
+        foreach ($imageRows as $row) {
+            $counts[(int) $row['survey_id']] = (int) ($row['total_files'] ?? 0);
+        }
+
+        $docRows = $db->table('pancang_dokumentasi')
+            ->select('survey_id, COUNT(id) as total_files')
+            ->whereIn('survey_id', $surveyIds)
+            ->groupBy('survey_id')
+            ->get()
+            ->getResultArray();
+
+        foreach ($docRows as $row) {
+            $surveyId = (int) $row['survey_id'];
+            $counts[$surveyId] = ($counts[$surveyId] ?? 0) + (int) ($row['total_files'] ?? 0);
+        }
+
+        return $counts;
+    }
+
+    private function getPancangDocumentationFiles(int $surveyId, bool $withOwnerName = false): array
+    {
+        $db = \Config\Database::connect();
+        $docs = $db->table('pancang_dokumentasi')
+            ->select('id, survey_id, file_name, file_path, label, created_at, updated_at')
+            ->where('survey_id', $surveyId)
+            ->orderBy('created_at', 'ASC')
+            ->get()
+            ->getResultArray();
+
+        $results = [];
+        foreach ($docs as $doc) {
+            $row = [
+                'id' => 'doc_' . $doc['id'],
+                'survey_id' => $doc['survey_id'],
+                'image_name' => $doc['label'] ?: $doc['file_name'],
+                'image_path' => $doc['file_path'],
+                'created_at' => $doc['created_at'],
+                'updated_at' => $doc['updated_at'],
+            ];
+            if ($withOwnerName) {
+                $row['owner_name'] = 'Dokumentasi Pancang';
+            }
+            $results[] = $row;
+        }
+
+        return $results;
+    }
+
+    public function update(int $id)
+    {
+        $session = session();
+        $currentRole = $session->get('current_role');
+        
+        if ($currentRole !== 'qc' && $currentRole !== 'supervisor') {
+            return redirect()->to('/')->with('error', 'Akses ditolak.');
+        }
+
+        $projectModel = new \App\Models\ProjectModel();
+        $project = $projectModel->find($id);
+        if (!$project) {
+            return redirect()->back()->with('error', 'Proyek tidak ditemukan.');
+        }
+
+        $rules = [
+            'project_id'   => "required|min_length[3]|max_length[100]|is_unique[projects.project_id,id,{$id}]",
+            'project_name' => 'required|min_length[3]|max_length[255]',
+        ];
+
+        $messages = [
+            'project_id' => [
+                'is_unique' => 'Project ID ini sudah digunakan. Silakan gunakan ID lain.',
+                'required'  => 'Project ID wajib diisi.',
+                'min_length'=> 'Project ID minimal terdiri dari 3 karakter.',
+            ],
+            'project_name' => [
+                'required'  => 'Nama Proyek wajib diisi.',
+                'min_length'=> 'Nama Proyek minimal terdiri dari 3 karakter.',
+            ]
+        ];
+
+        if (!$this->validate($rules, $messages)) {
+            return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
+        }
+
+        $projectIdCode = strtoupper(trim((string)$this->request->getPost('project_id')));
+        $projectName = trim((string)$this->request->getPost('project_name'));
+
+        $projectModel->update($id, [
+            'project_id'   => $projectIdCode,
+            'project_name' => $projectName,
+        ]);
+
+        // Sync to surveys denormalized project_name field
+        $surveyModel = new \App\Models\SurveyModel();
+        $surveyModel->where('project_id', $id)->set(['project_name' => $projectName])->update();
+
+        $oldDetails = '[' . $project['project_id'] . '] ' . $project['project_name'];
+        $newDetails = '[' . $projectIdCode . '] ' . $projectName;
+        \App\Models\ActivityLogModel::log('update', "Memperbarui Project ID dari {$oldDetails} menjadi {$newDetails}");
+
+        return redirect()->to('/projects')->with('success', 'Project ID berhasil diperbarui.');
+    }
+
+    public function delete(int $id)
+    {
+        $session = session();
+        $currentRole = $session->get('current_role');
+        
+        if ($currentRole !== 'qc' && $currentRole !== 'supervisor') {
+            return redirect()->to('/')->with('error', 'Akses ditolak.');
+        }
+
+        $projectModel = new \App\Models\ProjectModel();
+        $project = $projectModel->find($id);
+        if (!$project) {
+            return redirect()->back()->with('error', 'Proyek tidak ditemukan.');
+        }
+
+        $projectModel->delete($id);
+
+        \App\Models\ActivityLogModel::log('delete', "Menghapus Project ID: [" . $project['project_id'] . '] ' . $project['project_name']);
+
+        return redirect()->to('/projects')->with('success', 'Project ID berhasil dihapus.');
     }
 }

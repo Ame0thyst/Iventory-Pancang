@@ -90,6 +90,12 @@ class SurveyController extends BaseController
 
         $perPage = 12;
         $surveys = $query->paginate($perPage, 'surveys');
+        $surveyIds = array_map(static fn($row) => (int) $row['id'], $surveys);
+        $combinedFileCounts = $this->getCombinedSurveyFileCounts($surveyIds);
+        foreach ($surveys as &$surveyRow) {
+            $surveyRow['image_count'] = $combinedFileCounts[(int) $surveyRow['id']] ?? (int) ($surveyRow['image_count'] ?? 0);
+        }
+        unset($surveyRow);
 
         // Ambil semua daftar surveyor untuk dropdown di switcher role
         $allSurveyors = $surveyModel->select('surveyor_name')
@@ -122,12 +128,13 @@ class SurveyController extends BaseController
             $globalSurveys = $statsSurveyModel->findAll();
 
             // Statistik Ringkasan
+            $pancangDocumentationCount = (int) \Config\Database::connect()->table('pancang_dokumentasi')->countAllResults();
             $data['stats'] = [
                 'total_surveys'    => \count($globalSurveys),
                 'pending_surveys'  => $statsSurveyModel->where('status', 'Pending')->countAllResults(),
                 'approved_surveys' => $statsSurveyModel->where('status', 'Approved')->countAllResults(),
                 'rejected_surveys' => $statsSurveyModel->where('status', 'Rejected')->countAllResults(),
-                'total_images'     => $surveyImageModel->countAllResults(),
+                'total_images'     => $surveyImageModel->countAllResults() + $pancangDocumentationCount,
                 'total_owners'     => $ownerModel->countAllResults(),
             ];
 
@@ -177,6 +184,42 @@ class SurveyController extends BaseController
             $data['activityLogs'] = $activityLogModel->orderBy('created_at', 'DESC')->paginate(12, 'logs');
         }
 
+        if ($currentRole === 'surveyor') {
+            $db = \Config\Database::connect();
+            $typeRows = $db->table('surveys')
+                ->select('type, COUNT(id) as count')
+                ->where('surveyor_name', $currentSurveyor)
+                ->where('status !=', 'Draft')
+                ->groupBy('type')
+                ->get()
+                ->getResultArray();
+
+            $typeCounts = [
+                'lapangan' => 0,
+                'leica' => 0,
+                'pancang' => 0,
+            ];
+            foreach ($typeRows as $row) {
+                $type = strtolower((string) ($row['type'] ?? ''));
+                if (array_key_exists($type, $typeCounts)) {
+                    $typeCounts[$type] = (int) ($row['count'] ?? 0);
+                }
+            }
+
+            $data['surveyor_submit_stats'] = [
+                'total' => array_sum($typeCounts),
+                'lapangan' => $typeCounts['lapangan'],
+                'leica' => $typeCounts['leica'],
+                'pancang' => $typeCounts['pancang'],
+            ];
+
+            $data['chart_surveyor_types'] = [
+                'Lapangan' => $typeCounts['lapangan'],
+                'Leica' => $typeCounts['leica'],
+                'Pancang' => $typeCounts['pancang'],
+            ];
+        }
+
         return view('survey/index', $data);
     }
 
@@ -211,7 +254,7 @@ class SurveyController extends BaseController
         $owners = $ownerModel->orderBy('name', 'ASC')->findAll();
 
         $projectModel = new \App\Models\ProjectModel();
-        $projects = $projectModel->orderBy('project_id', 'ASC')->findAll();
+        $projects = $projectModel->orderBy('created_at', 'DESC')->orderBy('id', 'DESC')->findAll();
 
         return view('survey/create_lapangan', [
             'owners'          => $owners,
@@ -232,7 +275,7 @@ class SurveyController extends BaseController
         }
 
         $projectModel = new \App\Models\ProjectModel();
-        $projects = $projectModel->orderBy('project_id', 'ASC')->findAll();
+        $projects = $projectModel->orderBy('created_at', 'DESC')->orderBy('id', 'DESC')->findAll();
 
         return view('survey/create_pancang', [
             'projects'        => $projects,
@@ -252,7 +295,7 @@ class SurveyController extends BaseController
         }
 
         $projectModel = new \App\Models\ProjectModel();
-        $projects = $projectModel->orderBy('project_id', 'ASC')->findAll();
+        $projects = $projectModel->orderBy('created_at', 'DESC')->orderBy('id', 'DESC')->findAll();
 
         return view('survey/create_leica', [
             'projects'        => $projects,
@@ -486,11 +529,14 @@ class SurveyController extends BaseController
         // 3. Proses Upload Dokumentasi Pancang (Foto-foto)
         $dokumentasiFiles = $uploadedFiles['dokumentasi_files'] ?? [];
         $dokumentasiLabels = $this->request->getPost('dokumentasi_labels') ?? [];
+        $dokumentasiCount = 0;
 
         foreach ($dokumentasiFiles as $index => $file) {
             if ($file && $file->isValid() && !$file->hasMoved()) {
                 // Validasi file gambar
                 $mimeType = $file->getMimeType();
+                $fileSize = $file->getSize();
+                $clientName = $file->getClientName();
                 $isImage = false;
                 if (strpos($mimeType, 'image/') === 0) {
                     $isImage = true;
@@ -501,23 +547,13 @@ class SurveyController extends BaseController
                     continue;
                 }
 
-                if ($file->getSize() > 10 * 1024 * 1024) {
+                if ($fileSize > 10 * 1024 * 1024) {
                     $validationErrors[] = "File dokumentasi ke-" . ($index + 1) . " terlalu besar (maks 10MB).";
                     continue;
                 }
 
-                // Dapatkan label dari input (jika ada)
-                // Format input: dokumentasi_labels[dok_xxx] = label
-                $fileLabel = '';
-                foreach ($dokumentasiLabels as $fileId => $label) {
-                    // Cek apakah fileId mengandung index atau cocok dengan pattern
-                    if (strpos($fileId, 'dok_') !== false) {
-                        $fileLabel = trim($label);
-                        break;
-                    }
-                }
-
-                // Jika tidak ada label dari form, gunakan default
+                // Ambil label berdasarkan urutan foto yang tampil di form
+                $fileLabel = trim((string) ($dokumentasiLabels[$index] ?? ''));
                 if (empty($fileLabel)) {
                     $fileLabel = 'Dokumentasi Pancang ' . ($index + 1);
                 }
@@ -535,14 +571,15 @@ class SurveyController extends BaseController
                 $db = \Config\Database::connect();
                 $db->table('pancang_dokumentasi')->insert([
                     'survey_id'  => $surveyId,
-                    'file_name'  => $file->getClientName(),
+                    'file_name'  => $clientName,
                     'file_path'  => $dbPath,
                     'label'      => $fileLabel,
-                    'file_type'  => $file->getMimeType(),
-                    'file_size'  => $file->getSize(),
+                    'file_type'  => $mimeType,
+                    'file_size'  => $fileSize,
                     'created_at' => date('Y-m-d H:i:s'),
                     'updated_at' => date('Y-m-d H:i:s'),
                 ]);
+                $dokumentasiCount++;
             }
         }
         foreach ($categories as $index => $category) {
@@ -586,7 +623,12 @@ class SurveyController extends BaseController
 
         if ($action !== 'draft' && $fileCount === 0) {
             $surveyModel->delete($surveyId);
-            return redirect()->back()->withInput()->with('error', 'Untuk Submit, harus mengunggah minimal 1 dokumen/gambar.');
+            return redirect()->back()->withInput()->with('error', 'Untuk Submit, harus mengunggah minimal 1 dokumen pancang.');
+        }
+
+        if ($action !== 'draft' && $dokumentasiCount === 0) {
+            $surveyModel->delete($surveyId);
+            return redirect()->back()->withInput()->with('error', 'Untuk Submit, harus mengunggah minimal 1 foto dokumentasi pancang.');
         }
 
         if ($action === 'draft') {
@@ -762,6 +804,10 @@ class SurveyController extends BaseController
                 $groupedImages[$ownerName] = [];
             }
             $groupedImages[$ownerName][] = $img;
+        }
+
+        if (($survey['type'] ?? '') === 'pancang') {
+            $groupedImages = $this->appendPancangDocumentationGroups($groupedImages, $id);
         }
 
         return view('survey/show', [
@@ -1080,6 +1126,15 @@ class SurveyController extends BaseController
             $surveyImageModel->delete($img['id']);
         }
 
+        $db = \Config\Database::connect();
+        $pancangDocs = $db->table('pancang_dokumentasi')->where('survey_id', $id)->get()->getResultArray();
+        foreach ($pancangDocs as $doc) {
+            if (!empty($doc['file_path']) && file_exists(FCPATH . $doc['file_path'])) {
+                unlink(FCPATH . $doc['file_path']);
+            }
+        }
+        $db->table('pancang_dokumentasi')->where('survey_id', $id)->delete();
+
         $surveyModel->delete($id);
 
         // Catat aktivitas penghapusan survei
@@ -1204,6 +1259,27 @@ class SurveyController extends BaseController
             ->where('survey_images.survey_id', $id)
             ->findAll();
 
+        if (($survey['type'] ?? '') === 'pancang') {
+            $db = \Config\Database::connect();
+            $pancangDocs = $db->table('pancang_dokumentasi')
+                ->select('id, survey_id, file_name, file_path, label, created_at, updated_at')
+                ->where('survey_id', $id)
+                ->get()
+                ->getResultArray();
+
+            foreach ($pancangDocs as $doc) {
+                $images[] = [
+                    'id' => 'doc_' . $doc['id'],
+                    'survey_id' => $doc['survey_id'],
+                    'owner_name' => 'Dokumentasi Pancang',
+                    'image_name' => $doc['label'] ?: $doc['file_name'],
+                    'image_path' => $doc['file_path'],
+                    'created_at' => $doc['created_at'],
+                    'updated_at' => $doc['updated_at'],
+                ];
+            }
+        }
+
         if (empty($images)) {
             $msgType = (isset($survey['type']) && $survey['type'] !== 'lapangan') ? 'berkas' : 'gambar';
             return redirect()->back()->with('error', "Tidak ada $msgType untuk diunduh pada proyek survei ini.");
@@ -1274,5 +1350,74 @@ class SurveyController extends BaseController
         // Hapus file zip setelah dikirim
         unlink($zipFilePath);
         exit;
+    }
+
+    private function getCombinedSurveyFileCounts(array $surveyIds): array
+    {
+        $surveyIds = array_values(array_unique(array_filter(array_map('intval', $surveyIds))));
+        if (empty($surveyIds)) {
+            return [];
+        }
+
+        $counts = array_fill_keys($surveyIds, 0);
+
+        $surveyImageModel = new \App\Models\SurveyImageModel();
+        $imageRows = $surveyImageModel->select('survey_id, COUNT(id) as total_files')
+            ->whereIn('survey_id', $surveyIds)
+            ->groupBy('survey_id')
+            ->findAll();
+
+        foreach ($imageRows as $row) {
+            $counts[(int) $row['survey_id']] = (int) ($row['total_files'] ?? 0);
+        }
+
+        $db = \Config\Database::connect();
+        $docRows = $db->table('pancang_dokumentasi')
+            ->select('survey_id, COUNT(id) as total_files')
+            ->whereIn('survey_id', $surveyIds)
+            ->groupBy('survey_id')
+            ->get()
+            ->getResultArray();
+
+        foreach ($docRows as $row) {
+            $surveyId = (int) $row['survey_id'];
+            $counts[$surveyId] = ($counts[$surveyId] ?? 0) + (int) ($row['total_files'] ?? 0);
+        }
+
+        return $counts;
+    }
+
+    private function appendPancangDocumentationGroups(array $groupedImages, int $surveyId): array
+    {
+        $db = \Config\Database::connect();
+        $pancangDocs = $db->table('pancang_dokumentasi')
+            ->select('id, survey_id, file_name, file_path, label, created_at, updated_at')
+            ->where('survey_id', $surveyId)
+            ->orderBy('created_at', 'ASC')
+            ->get()
+            ->getResultArray();
+
+        if (empty($pancangDocs)) {
+            return $groupedImages;
+        }
+
+        $ownerName = 'Dokumentasi Pancang';
+        if (!isset($groupedImages[$ownerName])) {
+            $groupedImages[$ownerName] = [];
+        }
+
+        foreach ($pancangDocs as $doc) {
+            $groupedImages[$ownerName][] = [
+                'id' => 'doc_' . $doc['id'],
+                'survey_id' => $doc['survey_id'],
+                'owner_name' => $ownerName,
+                'image_name' => $doc['label'] ?: $doc['file_name'],
+                'image_path' => $doc['file_path'],
+                'created_at' => $doc['created_at'],
+                'updated_at' => $doc['updated_at'],
+            ];
+        }
+
+        return $groupedImages;
     }
 }

@@ -34,9 +34,8 @@ class SupervisorController extends BaseController
             $managementSection = 'reset';
         }
 
-        // 1. Ambil daftar semua pengguna dengan role QC & Surveyor
-        $subordinates = $userModel->whereIn('role', ['qc', 'surveyor'])
-            ->orderBy('role', 'ASC')
+        // 1. Ambil daftar semua pengguna terdaftar
+        $subordinates = $userModel->orderBy('role', 'ASC')
             ->orderBy('fullname', 'ASC')
             ->findAll();
 
@@ -218,7 +217,7 @@ class SupervisorController extends BaseController
         $rules = [
             'username' => 'required|min_length[3]|max_length[100]|is_unique[users.username]',
             'fullname' => 'required|min_length[3]|max_length[255]',
-            'role'     => 'required|in_list[qc,surveyor]',
+            'role'     => 'required|in_list[qc,surveyor,supervisor]',
             'password' => 'required|min_length[6]',
         ];
 
@@ -287,5 +286,50 @@ class SupervisorController extends BaseController
         ActivityLogModel::log('reset_password', 'Reset password untuk username: ' . $username);
 
         return redirect()->to('/supervisor/dashboard?m=reset')->with('reset_success', 'Password untuk ' . $username . ' berhasil direset.');
+    }
+
+    public function updateUser(int $id)
+    {
+        $session = session();
+        $currentRole = $session->get('current_role');
+
+        if ($currentRole !== 'supervisor') {
+            return redirect()->to('/')->with('error', 'Akses ditolak.');
+        }
+
+        $userModel = new UserModel();
+        $user = $userModel->find($id);
+        if (!$user) {
+            return redirect()->to('/supervisor/dashboard?m=accounts')->with('error', 'Pengguna tidak ditemukan.');
+        }
+
+        $rules = [
+            'username' => "required|min_length[3]|max_length[100]|is_unique[users.username,id,{$id}]",
+            'fullname' => 'required|min_length[3]|max_length[255]',
+            'role'     => 'required|in_list[qc,surveyor,supervisor]',
+        ];
+
+        if (!$this->validate($rules)) {
+            return redirect()->to('/supervisor/dashboard?m=accounts')->withInput()->with('errors', $this->validator->getErrors());
+        }
+
+        $fullname = trim((string)$this->request->getPost('fullname'));
+        $username = trim((string)$this->request->getPost('username'));
+        $role     = $this->request->getPost('role');
+
+        $userModel->update($id, [
+            'fullname' => $fullname,
+            'username' => $username,
+            'role'     => $role,
+        ]);
+
+        if ($session->get('username') === $user['username']) {
+            $session->set('username', $username);
+            $session->set('fullname', $fullname);
+        }
+
+        ActivityLogModel::log('update_user', "Supervisor memperbarui akun: {$user['fullname']} (@{$user['username']}) menjadi {$fullname} (@{$username}) [{$role}]");
+
+        return redirect()->to('/supervisor/dashboard?m=accounts')->with('success', "Akun @{$username} berhasil diperbarui.");
     }
 }

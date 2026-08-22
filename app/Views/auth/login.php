@@ -325,7 +325,7 @@
             margin-bottom: 18px;
         }
 
-        .form-group i {
+        .form-group>i {
             position: absolute;
             left: 18px;
             top: 50%;
@@ -344,9 +344,14 @@
             border: none;
             cursor: pointer;
             color: rgba(148, 163, 184, 0.9);
-            padding: 10px;
+            padding: 0;
+            width: 42px;
+            height: 42px;
             border-radius: 14px;
             line-height: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
             transition: 0.2s ease;
         }
 
@@ -683,7 +688,7 @@
                 <div class="form-options">
                     <label class="checkbox-container">
                         <input type="checkbox" name="remember">
-                        <span class="custom-checkbox"></span>
+                       f <span class="custom-checkbox"></span>
                         Ingat Saya
                     </label>
 
@@ -703,7 +708,7 @@
                 </div>
 
                 <div class="demo-item">
-                    <span>Role Supervisor: <code>super.ptsi</code></span>
+                    <span>Role Supervisor: <code>sep.ptsi</code></span>
                     <span>Sandi: <code>password</code></span>
                 </div>
 

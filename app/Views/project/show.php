@@ -84,12 +84,13 @@
                     </h3>
                     
                     <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1rem;">
+                        <?php $isFieldSurvey = !isset($survey['type']) || $survey['type'] === 'lapangan'; ?>
                         <span class="badge badge-info" style="font-size: 0.75rem; background: rgba(255,255,255,0.03); color: var(--text-secondary); border: 1px solid var(--border-color);">
                             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                                 <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
                                 <circle cx="12" cy="13" r="4"></circle>
                             </svg>
-                            <?= $survey['image_count'] ?> Gambar
+                            <?= $survey['image_count'] ?> <?= $isFieldSurvey ? 'Gambar' : 'Berkas' ?>
                         </span>
                         
                         <span class="badge" style="font-size: 0.75rem; background: rgba(168, 85, 247, 0.08); color: #c084fc; border: 1px solid rgba(168, 85, 247, 0.15);">

@@ -717,6 +717,7 @@ $cSurveyor = isset($cSurveyor)
                         <select name="role" class="form-control" required style="border-radius: 10px; font-size: 0.875rem; padding: 0.65rem 0.85rem;">
                             <option value="surveyor" <?= old('role') === 'surveyor' ? 'selected' : '' ?>>Surveyor Lapangan</option>
                             <option value="qc" <?= old('role') === 'qc' ? 'selected' : '' ?>>Quality Control (QC)</option>
+                            <option value="supervisor" <?= old('role') === 'supervisor' ? 'selected' : '' ?>>Supervisor</option>
                         </select>
                     </div>
 
@@ -745,21 +746,38 @@ $cSurveyor = isset($cSurveyor)
                         <?php foreach ($subordinates as $sub) : ?>
                             <?php
                             $isQC = $sub['role'] === 'qc';
-                            $roleBadgeStyle = $isQC
-                                ? 'background: rgba(168, 85, 247, 0.1); color: #8b5cf6; border: 1px solid rgba(168, 85, 247, 0.25);'
-                                : 'background: rgba(13, 148, 136, 0.1); color: var(--accent-primary); border: 1px solid rgba(13, 148, 136, 0.25);';
+                            $isSupervisor = $sub['role'] === 'supervisor';
+                            
+                            $roleBadgeStyle = 'background: rgba(13, 148, 136, 0.1); color: var(--accent-primary); border: 1px solid rgba(13, 148, 136, 0.25);'; // Surveyor
+                            $avatarGradient = 'linear-gradient(135deg, #0d9488 0%, #10b981 100%)';
+                            $roleName = 'Surveyor';
+
+                            if ($isQC) {
+                                $roleBadgeStyle = 'background: rgba(168, 85, 247, 0.1); color: #8b5cf6; border: 1px solid rgba(168, 85, 247, 0.25);';
+                                $avatarGradient = 'linear-gradient(135deg, #a855f7 0%, #7c3aed 100%)';
+                                $roleName = 'QC';
+                            } elseif ($isSupervisor) {
+                                $roleBadgeStyle = 'background: rgba(245, 158, 11, 0.1); color: #d97706; border: 1px solid rgba(245, 158, 11, 0.25);';
+                                $avatarGradient = 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)';
+                                $roleName = 'Supervisor';
+                            }
                             ?>
-                            <div style="background: rgba(255, 255, 255, 0.3); border: 1px solid rgba(255, 255, 255, 0.4); padding: 0.6rem 0.85rem; border-radius: 12px; display: flex; align-items: center; justify-content: space-between; transition: all 0.3s;" onmouseover="this.style.background='rgba(255, 255, 255, 0.6)'; this.style.borderColor='rgba(13, 148, 136, 0.3)';" onmouseout="this.style.background='rgba(255, 255, 255, 0.3)'; this.style.borderColor='rgba(255, 255, 255, 0.4)';">
-                                <div style="display: flex; align-items: center; gap: 0.6rem; min-width: 0;">
-                                    <div style="width: 28px; height: 28px; border-radius: 50%; background: <?= $isQC ? 'linear-gradient(135deg, #a855f7 0%, #7c3aed 100%)' : 'linear-gradient(135deg, #0d9488 0%, #10b981 100%)' ?>; display: flex; align-items: center; justify-content: center; font-weight: 700; color: #ffffff; font-size: 0.75rem; flex-shrink: 0;">
+                            <div style="background: rgba(255, 255, 255, 0.3); border: 1px solid rgba(255, 255, 255, 0.4); padding: 0.6rem 0.85rem; border-radius: 12px; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; transition: all 0.3s;" onmouseover="this.style.background='rgba(255, 255, 255, 0.6)'; this.style.borderColor='rgba(13, 148, 136, 0.3)';" onmouseout="this.style.background='rgba(255, 255, 255, 0.3)'; this.style.borderColor='rgba(255, 255, 255, 0.4)';">
+                                <div style="display: flex; align-items: center; gap: 0.6rem; min-width: 0; flex: 1;">
+                                    <div style="width: 28px; height: 28px; border-radius: 50%; background: <?= $avatarGradient ?>; display: flex; align-items: center; justify-content: center; font-weight: 700; color: #ffffff; font-size: 0.75rem; flex-shrink: 0;">
                                         <?= strtoupper(substr($sub['fullname'], 0, 2)) ?>
                                     </div>
-                                    <div style="min-width: 0;">
+                                    <div style="min-width: 0; flex: 1;">
                                         <h5 style="font-size: 0.85rem; font-weight: 700; color: var(--text-primary); margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"><?= esc($sub['fullname']) ?></h5>
                                         <span style="font-size: 0.7rem; color: var(--text-secondary); font-weight: 500;">@<?= esc($sub['username']) ?></span>
                                     </div>
                                 </div>
-                                <span class="badge" style="<?= $roleBadgeStyle ?> font-size: 0.6rem; font-weight: 800; text-transform: uppercase; padding: 0.15rem 0.4rem; border-radius: 5px;"><?= $isQC ? 'QC' : 'Surveyor' ?></span>
+                                <div style="display: flex; align-items: center; gap: 0.5rem; flex-shrink: 0;">
+                                    <span class="badge" style="<?= $roleBadgeStyle ?> font-size: 0.6rem; font-weight: 800; text-transform: uppercase; padding: 0.15rem 0.4rem; border-radius: 5px;"><?= $roleName ?></span>
+                                    <button type="button" class="btn btn-secondary btn-sm" style="padding: 0.25rem 0.5rem; border-radius: 6px; border-color: rgba(99, 102, 241, 0.3); color: #818cf8; display: inline-flex; align-items: center; justify-content: center;" onclick="editUser(<?= $sub['id'] ?>, '<?= esc($sub['fullname']) ?>', '<?= esc($sub['username']) ?>', '<?= esc($sub['role']) ?>')" title="Edit Akun">
+                                        <i class="fa-solid fa-pen-to-square" style="font-size: 0.75rem;"></i>
+                                    </button>
+                                </div>
                             </div>
                         <?php endforeach; ?>
                     <?php endif; ?>
@@ -1007,6 +1025,75 @@ $cSurveyor = isset($cSurveyor)
             eyeOn.style.display = showOn ? '' : 'none';
             eyeOff.style.display = showOn ? 'none' : '';
         }
+    }
+
+    function editUser(id, fullname, username, role) {
+        Swal.fire({
+            title: 'Edit Akun Pengguna',
+            html: `
+                <div style="text-align: left;">
+                    <label style="font-weight: 600; font-size: 0.95rem; margin-bottom: 0.35rem; display: block; color: var(--text-primary);">Nama Lengkap *</label>
+                    <input id="swal-fullname" class="swal2-input" placeholder="Nama Lengkap" value="${fullname}" style="margin: 0 0 1.25rem 0; width: 100%; box-sizing: border-box; font-size: 0.9rem; height: 42px; border-radius: 8px;">
+                    <label style="font-weight: 600; font-size: 0.95rem; margin-bottom: 0.35rem; display: block; color: var(--text-primary);">Username *</label>
+                    <input id="swal-username" class="swal2-input" placeholder="Username" value="${username}" style="margin: 0 0 1.25rem 0; width: 100%; box-sizing: border-box; font-size: 0.9rem; height: 42px; border-radius: 8px;">
+                    <label style="font-weight: 600; font-size: 0.95rem; margin-bottom: 0.35rem; display: block; color: var(--text-primary);">Peran (Role) *</label>
+                    <select id="swal-role" class="swal2-input" style="margin: 0; width: 100%; box-sizing: border-box; font-size: 0.9rem; height: 42px; border-radius: 8px;">
+                        <option value="surveyor" ${role === 'surveyor' ? 'selected' : ''}>Surveyor Lapangan</option>
+                        <option value="qc" ${role === 'qc' ? 'selected' : ''}>Quality Control (QC)</option>
+                        <option value="supervisor" ${role === 'supervisor' ? 'selected' : ''}>Supervisor</option>
+                    </select>
+                </div>
+            `,
+            focusConfirm: false,
+            showCancelButton: true,
+            confirmButtonText: 'Simpan Perubahan',
+            cancelButtonText: 'Batal',
+            confirmButtonColor: '#0d9488',
+            cancelButtonColor: '#64748b',
+            preConfirm: () => {
+                const newFullname = document.getElementById('swal-fullname').value.trim();
+                const newUsername = document.getElementById('swal-username').value.trim();
+                const newRole = document.getElementById('swal-role').value;
+                if (!newFullname || !newUsername || !newRole) {
+                    Swal.showValidationMessage('Semua kolom wajib diisi!');
+                    return false;
+                }
+                return { fullname: newFullname, username: newUsername, role: newRole };
+            }
+        }).then((result) => {
+            if (result.isConfirmed) {
+                const form = document.createElement('form');
+                form.method = 'POST';
+                form.action = `<?= base_url('supervisor/users/update/') ?>${id}`;
+                
+                const csrfInput = document.createElement('input');
+                csrfInput.type = 'hidden';
+                csrfInput.name = '<?= csrf_token() ?>';
+                csrfInput.value = '<?= csrf_hash() ?>';
+                form.appendChild(csrfInput);
+
+                const nameInput = document.createElement('input');
+                nameInput.type = 'hidden';
+                nameInput.name = 'fullname';
+                nameInput.value = result.value.fullname;
+                form.appendChild(nameInput);
+
+                const usernameInput = document.createElement('input');
+                usernameInput.type = 'hidden';
+                usernameInput.name = 'username';
+                usernameInput.value = result.value.username;
+                form.appendChild(usernameInput);
+
+                const roleInput = document.createElement('input');
+                roleInput.type = 'hidden';
+                roleInput.name = 'role';
+                roleInput.value = result.value.role;
+                form.appendChild(roleInput);
+
+                document.body.appendChild(form);
+                form.submit();
+            }
+        });
     }
 </script>
 

@@ -33,11 +33,13 @@ class ThrottleFilter implements FilterInterface
         $limit = isset($arguments[0]) ? (int) $arguments[0] : 60;
         $seconds = isset($arguments[1]) ? (int) $arguments[1] : 60;
 
-        // Membatasi berdasarkan IP Address agar adil per user/perangkat
-        $ipAddress = $request->getIPAddress();
+        // Membatasi berdasarkan IP Address agar adil per user/perangkat.
+        // Gunakan key yang aman untuk cache karena IPv6 seperti "::1" mengandung ":".
+        $ipAddress = (string) $request->getIPAddress();
+        $throttleKey = 'throttle_' . md5($ipAddress !== '' ? $ipAddress : 'unknown');
 
         // Check the throttle
-        if ($throttler->check($ipAddress, $limit, $seconds) === false) {
+        if ($throttler->check($throttleKey, $limit, $seconds) === false) {
             $response = Services::response();
 
             // Jika ini request AJAX (seperti upload file/API)

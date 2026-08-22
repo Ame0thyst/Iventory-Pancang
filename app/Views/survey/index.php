@@ -15,11 +15,13 @@ $chart_status = isset($chart_status) && is_array($chart_status) ? $chart_status 
 $chart_surveyors = isset($chart_surveyors) && is_array($chart_surveyors) ? $chart_surveyors : [];
 $chart_surveyors_all = isset($chart_surveyors_all) && is_array($chart_surveyors_all) ? $chart_surveyors_all : [];
 $chart_surveyors_top_n = isset($chart_surveyors_top_n) ? (int) $chart_surveyors_top_n : 5;
+$surveyor_submit_stats = isset($surveyor_submit_stats) && is_array($surveyor_submit_stats) ? $surveyor_submit_stats : ['total' => 0, 'lapangan' => 0, 'leica' => 0, 'pancang' => 0];
+$chart_surveyor_types = isset($chart_surveyor_types) && is_array($chart_surveyor_types) ? $chart_surveyor_types : [];
 $pager ??= null;
 ?>
 
 <!-- Load chart.js from CDN -->
-<?php if ($currentRole === 'qc') : ?>
+<?php if ($currentRole === 'qc' || $currentRole === 'surveyor') : ?>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <?php endif; ?>
 
@@ -70,6 +72,29 @@ $pager ??= null;
 
         .qc-survey-pager nav ul li {
             margin: 0;
+        }
+    </style>
+<?php endif; ?>
+
+<?php if ($currentRole === 'surveyor') : ?>
+    <style>
+        .surveyor-overview-row {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 1rem;
+            margin-bottom: 1.75rem;
+        }
+
+        @media (max-width: 1200px) {
+            .surveyor-overview-row {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @media (max-width: 640px) {
+            .surveyor-overview-row {
+                grid-template-columns: 1fr;
+            }
         }
     </style>
 <?php endif; ?>
@@ -172,7 +197,7 @@ $pager ??= null;
                 </svg>
             </div>
             <div>
-                <p style="color: var(--text-secondary); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600;">Total Gambar</p>
+                <p style="color: var(--text-secondary); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600;">Total Berkas</p>
                 <h3 style="font-size: 1.75rem; font-weight: 700; color: var(--accent-secondary); margin-top: 0.1rem;"><?= $stats['total_images'] ?></h3>
             </div>
         </div>
@@ -249,6 +274,68 @@ $pager ??= null;
             }
         }
     </style>
+<?php endif; ?>
+
+<?php if ($currentRole === 'surveyor') : ?>
+    <div class="surveyor-overview-row">
+        <div class="card" style="padding: 1.1rem 1.15rem; background: rgba(255, 255, 255, 0.82); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border-color: rgba(14, 165, 233, 0.22); display: flex; align-items: center; gap: 0.9rem; min-height: 112px;">
+            <div style="background: rgba(14, 165, 233, 0.12); color: #0ea5e9; padding: 0.7rem; border-radius: 14px; display: flex; align-items: center; justify-content: center;">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                    <polyline points="17 8 12 3 7 8"></polyline>
+                    <line x1="12" y1="3" x2="12" y2="15"></line>
+                </svg>
+            </div>
+            <div style="min-width: 0;">
+                <p style="color: var(--text-secondary); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; font-weight: 700;">Submit Lapangan</p>
+                <h3 style="font-size: 1.65rem; font-weight: 800; color: #0ea5e9; margin-top: 0.15rem; line-height: 1;"><?= (int) ($surveyor_submit_stats['lapangan'] ?? 0) ?></h3>
+            </div>
+        </div>
+
+        <div class="card" style="padding: 1.1rem 1.15rem; background: rgba(255, 255, 255, 0.82); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border-color: rgba(20, 184, 166, 0.22); display: flex; align-items: center; gap: 0.9rem; min-height: 112px;">
+            <div style="background: rgba(20, 184, 166, 0.12); color: #14b8a6; padding: 0.7rem; border-radius: 14px; display: flex; align-items: center; justify-content: center;">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                    <path d="M7 8h10"></path>
+                    <path d="M7 12h10"></path>
+                    <path d="M7 16h6"></path>
+                </svg>
+            </div>
+            <div style="min-width: 0;">
+                <p style="color: var(--text-secondary); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; font-weight: 700;">Submit Leica</p>
+                <h3 style="font-size: 1.65rem; font-weight: 800; color: #14b8a6; margin-top: 0.15rem; line-height: 1;"><?= (int) ($surveyor_submit_stats['leica'] ?? 0) ?></h3>
+            </div>
+        </div>
+
+        <div class="card" style="padding: 1.1rem 1.15rem; background: rgba(255, 255, 255, 0.82); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border-color: rgba(139, 92, 246, 0.22); display: flex; align-items: center; gap: 0.9rem; min-height: 112px;">
+            <div style="background: rgba(139, 92, 246, 0.12); color: #8b5cf6; padding: 0.7rem; border-radius: 14px; display: flex; align-items: center; justify-content: center;">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 7h18"></path>
+                    <path d="M6 7v14"></path>
+                    <path d="M18 7v14"></path>
+                    <path d="M6 11h12"></path>
+                    <path d="M6 15h12"></path>
+                </svg>
+            </div>
+            <div style="min-width: 0;">
+                <p style="color: var(--text-secondary); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; font-weight: 700;">Submit Pancang</p>
+                <h3 style="font-size: 1.65rem; font-weight: 800; color: #8b5cf6; margin-top: 0.15rem; line-height: 1;"><?= (int) ($surveyor_submit_stats['pancang'] ?? 0) ?></h3>
+            </div>
+        </div>
+
+        <div class="card" style="padding: 1.1rem 1.15rem; background: rgba(255, 255, 255, 0.82); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border-color: rgba(2, 132, 199, 0.16); min-height: 112px; display: flex; flex-direction: column; justify-content: space-between;">
+            <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; margin-bottom: 0.6rem;">
+                <div>
+                    <div style="font-size: 0.78rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.06em; font-weight: 700;">Total Submit</div>
+                    <div style="font-size: 1.25rem; font-weight: 800; color: var(--text-primary); margin-top: 0.1rem; line-height: 1;"><?= (int) ($surveyor_submit_stats['total'] ?? 0) ?></div>
+                </div>
+                <div style="font-size: 0.75rem; color: var(--text-secondary); white-space: nowrap;">Komposisi</div>
+            </div>
+            <div style="width: 100%; height: 86px; position: relative;">
+                <canvas id="chartSurveyorTypesCanvas"></canvas>
+            </div>
+        </div>
+    </div>
 <?php endif; ?>
 
 <!-- ================= LOWER CONTAINER: DATA SURVEI & TIMELINE LOG ================= -->
@@ -752,6 +839,59 @@ $pager ??= null;
                     });
                 });
             }
+        });
+    </script>
+<?php endif; ?>
+
+<?php if ($currentRole === 'surveyor') : ?>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const chartCanvas = document.getElementById('chartSurveyorTypesCanvas');
+            if (!chartCanvas || !window.Chart) return;
+
+            const typeData = <?= json_encode($chart_surveyor_types) ?>;
+            const ctx = chartCanvas.getContext('2d');
+
+            new window.Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: Object.keys(typeData),
+                    datasets: [{
+                        data: Object.values(typeData),
+                        backgroundColor: [
+                            'rgba(14, 165, 233, 0.55)',
+                            'rgba(20, 184, 166, 0.55)',
+                            'rgba(139, 92, 246, 0.55)',
+                        ],
+                        borderColor: '#ffffff',
+                        borderWidth: 2,
+                        hoverOffset: 3
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                color: '#64748b',
+                                font: {
+                                    family: 'Outfit',
+                                    size: 10,
+                                    weight: '600'
+                                },
+                                padding: 8,
+                                boxWidth: 10
+                            }
+                        },
+                        tooltip: {
+                            enabled: true
+                        }
+                    },
+                    cutout: '62%'
+                }
+            });
         });
     </script>
 <?php endif; ?>

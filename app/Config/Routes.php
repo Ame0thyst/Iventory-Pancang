@@ -33,11 +33,15 @@ $routes->group('', ['filter' => 'auth'], function ($routes) {
 
     $routes->get('owners', 'OwnerController::index');
     $routes->get('owner/(:num)', 'OwnerController::show/$1');
+    $routes->post('owners/update/(:num)', 'OwnerController::update/$1');
+    $routes->post('owners/delete/(:num)', 'OwnerController::delete/$1');
 
     // Rute Manajemen Proyek (QC Only)
     $routes->get('projects', 'ProjectController::index');
     $routes->post('projects/store', 'ProjectController::store');
     $routes->get('projects/(:num)', 'ProjectController::show/$1');
+    $routes->post('projects/update/(:num)', 'ProjectController::update/$1');
+    $routes->post('projects/delete/(:num)', 'ProjectController::delete/$1');
 
     // Rute Overview Proyek (QC Only)
     $routes->get('overview', 'ProjectController::overview');
@@ -48,4 +52,5 @@ $routes->group('', ['filter' => 'auth'], function ($routes) {
     $routes->get('supervisor/dashboard', 'SupervisorController::index');
     $routes->post('supervisor/users/store', 'SupervisorController::storeUser');
     $routes->post('supervisor/users/reset-password', 'SupervisorController::resetUserPassword');
+    $routes->post('supervisor/users/update/(:num)', 'SupervisorController::updateUser/$1');
 });

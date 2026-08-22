@@ -113,14 +113,33 @@
                                 <td style="padding: 1rem; color: var(--text-secondary); font-size: 0.85rem;">
                                     <?= date('d M Y', strtotime($project['created_at'])) ?>
                                 </td>
-                                <td style="padding: 1rem; text-align: right;">
-                                    <a href="<?= base_url('projects/' . $project['id']) ?>" class="btn btn-secondary btn-sm" style="padding: 0.35rem 0.75rem; border-radius: 6px; font-weight: 600; display: inline-flex; align-items: center; gap: 0.25rem;">
+                                <td style="padding: 1rem; text-align: right; display: flex; gap: 0.5rem; justify-content: flex-end; align-items: center; flex-wrap: wrap;">
+                                    <a href="<?= base_url('projects/' . $project['id']) ?>" class="btn btn-secondary btn-sm" style="padding: 0.35rem 0.75rem; border-radius: 6px; font-weight: 600; display: inline-flex; align-items: center; gap: 0.25rem;" title="Detail Proyek">
                                         Detail
                                         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                                             <line x1="5" y1="12" x2="19" y2="12"></line>
                                             <polyline points="12 5 19 12 12 19"></polyline>
                                         </svg>
                                     </a>
+
+                                    <button type="button" class="btn btn-secondary btn-sm" style="padding: 0.35rem 0.75rem; border-radius: 6px; font-weight: 600; display: inline-flex; align-items: center; gap: 0.25rem; border-color: rgba(99, 102, 241, 0.3); color: #818cf8;" onclick="editProject(<?= $project['id'] ?>, '<?= esc($project['project_id']) ?>', '<?= esc($project['project_name']) ?>')" title="Edit Proyek">
+                                        Edit
+                                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                                            <path d="M18.5 2.5a2.121 2.121 0 1 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                                        </svg>
+                                    </button>
+
+                                    <form action="<?= base_url('projects/delete/' . $project['id']) ?>" method="post" onsubmit="confirmDeleteProject(event, this);" style="display: inline;">
+                                        <?= csrf_field() ?>
+                                        <button type="submit" class="btn btn-danger btn-sm" style="padding: 0.35rem 0.75rem; border-radius: 6px; font-weight: 600; display: inline-flex; align-items: center; gap: 0.25rem;" title="Hapus Proyek">
+                                            Hapus
+                                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                                <polyline points="3 6 5 6 21 6"></polyline>
+                                                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                                            </svg>
+                                        </button>
+                                    </form>
                                 </td>
                             </tr>
                         <?php endforeach; ?>
@@ -250,5 +269,81 @@
     to { opacity: 1; transform: translateY(0); }
 }
 </style>
+
+<script>
+function editProject(id, code, name) {
+    Swal.fire({
+        title: 'Edit Project ID',
+        html: `
+            <div style="text-align: left;">
+                <label style="font-weight: 600; font-size: 0.95rem; margin-bottom: 0.35rem; display: block; color: var(--text-primary);">Project ID / Kode *</label>
+                <input id="swal-project-id" class="swal2-input" placeholder="Contoh: PRJ-2026-001" value="${code}" style="margin: 0 0 1.25rem 0; width: 100%; box-sizing: border-box; text-transform: uppercase; font-size: 0.9rem; height: 42px; border-radius: 8px;">
+                <label style="font-weight: 600; font-size: 0.95rem; margin-bottom: 0.35rem; display: block; color: var(--text-primary);">Nama Proyek *</label>
+                <input id="swal-project-name" class="swal2-input" placeholder="Contoh: Nama Proyek" value="${name}" style="margin: 0; width: 100%; box-sizing: border-box; font-size: 0.9rem; height: 42px; border-radius: 8px;">
+            </div>
+        `,
+        focusConfirm: false,
+        showCancelButton: true,
+        confirmButtonText: 'Simpan Perubahan',
+        cancelButtonText: 'Batal',
+        confirmButtonColor: '#6366f1',
+        cancelButtonColor: '#64748b',
+        preConfirm: () => {
+            const newCode = document.getElementById('swal-project-id').value.trim();
+            const newName = document.getElementById('swal-project-name').value.trim();
+            if (!newCode || !newName) {
+                Swal.showValidationMessage('Semua kolom wajib diisi!');
+                return false;
+            }
+            return { project_id: newCode, project_name: newName };
+        }
+    }).then((result) => {
+        if (result.isConfirmed) {
+            const form = document.createElement('form');
+            form.method = 'POST';
+            form.action = `<?= base_url('projects/update/') ?>${id}`;
+            
+            const csrfInput = document.createElement('input');
+            csrfInput.type = 'hidden';
+            csrfInput.name = '<?= csrf_token() ?>';
+            csrfInput.value = '<?= csrf_hash() ?>';
+            form.appendChild(csrfInput);
+
+            const idInput = document.createElement('input');
+            idInput.type = 'hidden';
+            idInput.name = 'project_id';
+            idInput.value = result.value.project_id;
+            form.appendChild(idInput);
+
+            const nameInput = document.createElement('input');
+            nameInput.type = 'hidden';
+            nameInput.name = 'project_name';
+            nameInput.value = result.value.project_name;
+            form.appendChild(nameInput);
+
+            document.body.appendChild(form);
+            form.submit();
+        }
+    });
+}
+
+function confirmDeleteProject(event, formElement) {
+    event.preventDefault();
+    Swal.fire({
+        title: 'Hapus Project ID?',
+        text: "Relasi survei yang terkait proyek ini akan dikosongkan (SET NULL), namun data survei dan gambarnya tetap aman di sistem.",
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#ef4444',
+        cancelButtonColor: '#64748b',
+        confirmButtonText: 'Ya, hapus!',
+        cancelButtonText: 'Batal'
+    }).then((result) => {
+        if (result.isConfirmed) {
+            formElement.submit();
+        }
+    });
+}
+</script>
 
 <?= $this->endSection() ?>

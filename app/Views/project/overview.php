@@ -408,6 +408,18 @@
         transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);
     }
 
+    .bg-success-gradient {
+        background: linear-gradient(90deg, #10b981 0%, #34d399 100%);
+    }
+
+    .bg-warning-gradient {
+        background: linear-gradient(90deg, #f59e0b 0%, #fbbf24 100%);
+    }
+
+    .bg-danger-gradient {
+        background: linear-gradient(90deg, #ef4444 0%, #f97316 100%);
+    }
+
     .progress-badge {
         font-size: 0.8rem;
         font-weight: 800;
